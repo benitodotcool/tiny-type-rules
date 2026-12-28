@@ -7,8 +7,12 @@ export const INLINE = new Set(
 /** Elements whose content is never fixed, unless they carry `data-ttr`. */
 export const SKIP = new Set('code kbd math pre samp script style svg template textarea tt var'.split(' '))
 
-/** Stands for content the rules must see around but never change: inline code, unknown entities. */
-export const OPAQUE = '￼'
+/** Stands for an element the rules must see around but never change, such as inline code: a word. */
+export const OPAQUE = '\uFFFC'
+/** Stands for a character the rules cannot know, an entity or a lone `&`. It may be the middle of a word or a URL. */
+export const UNKNOWN = '\uE000'
+/** Stands for an element that is not inline (`br`, `img`, `div`): text on both sides is apart. */
+export const BREAK = '\n'
 
 export type Scope = { name: string; depth: number; skip: boolean; locale: string | undefined }
 
