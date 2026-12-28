@@ -24,11 +24,11 @@
     "react",
     "vue"
   ],
-  "homepage": "https://github.com/benitodotcool/tiny-type-rules#readme",
-  "bugs": "https://github.com/benitodotcool/tiny-type-rules/issues",
+  "homepage": "https://github.com/brun-network/tiny-type-rules#readme",
+  "bugs": "https://github.com/brun-network/tiny-type-rules/issues",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/benitodotcool/tiny-type-rules.git"
+    "url": "git+https://github.com/brun-network/tiny-type-rules.git"
   },
   "license": "MIT",
   "author": "Brun Network® (https://brun.network)",
