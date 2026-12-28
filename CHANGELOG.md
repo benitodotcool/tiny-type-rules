@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `createTypo` to set a default locale, override any setting per language, define regional variants and add languages.
 - Scoping through `lang`, `data-ttr-lang`, `data-ttr-prevent` and `data-ttr`, in HTML and in the framework integrations.
 - Next.js and React: a JSX runtime (`"jsxImportSource": "tiny-type-rules/react"`) and `TTRProvider` fix every text while rendering, in Server and Client Components, with one language per request.
+- Next.js: `withTTR` from `tiny-type-rules/next` sets the language and settings in `next.config`. A site in one language needs no `TTRProvider`, and `PortableText` and `next/link` stay fixed after a click on a link.
 - Nuxt and Vue: the `tiny-type-rules/nuxt` module and `ttrTransform` fix every template text while rendering, follow `@nuxtjs/i18n`, and take their settings under `ttr` in `nuxt.config`.
 - Injected HTML and Portable Text passed as `value` are fixed before they render; `useTTR()` for any other text; an optional `auto` mode for the browser.
 

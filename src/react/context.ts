@@ -6,6 +6,7 @@ import { createContext, createElement, useContext, useEffect, useMemo, type Reac
 
 import type { Typo } from '../index.ts'
 import type { DomNode } from '../tree.ts'
+import { defaults, withDefaults } from './defaults.ts'
 import { build, fixerFor, type Env, type Jsx, type Props, type Settings } from './shared.ts'
 
 /** Settings of the nearest provider, read by the JSX runtime of Client Components. */
@@ -20,7 +21,7 @@ export type TTRProviderProps = Settings & {
 /** Client side of `TTRProvider`. */
 export function TTRClientProvider({ children, locale, locales, auto = false }: TTRProviderProps) {
   const key = JSON.stringify(locales ?? null)
-  const settings = useMemo<Settings>(() => ({ locale, locales }), [locale, key])
+  const settings = useMemo<Settings>(() => withDefaults({ locale, locales }), [locale, key])
   useEffect(() => {
     if (!auto) return
     const body = (globalThis as { document?: { body: DomNode } }).document?.body
@@ -30,7 +31,7 @@ export function TTRClientProvider({ children, locale, locales, auto = false }: T
 }
 
 /** The fixer of the nearest `TTRProvider`, for text the JSX runtime does not see (attributes, metadata). */
-export const useTTR = (): Typo => fixerFor(useContext(TTRContext) ?? undefined)
+export const useTTR = (): Typo => fixerFor(useContext(TTRContext) ?? defaults)
 
 /** The part of React's current hook dispatcher used here: `use` in React 19, `readContext` in both. */
 type Read = (context: typeof TTRContext) => Settings | null
@@ -56,7 +57,7 @@ function warnsWhenRead(read: Read): boolean {
 }
 
 /** Settings of the nearest provider while a component renders; none outside a render. */
-export function clientSettings(): Settings | undefined {
+function providerSettings(): Settings | undefined {
   const dispatcher = internals?.H ?? internals?.ReactCurrentDispatcher?.current
   const read = dispatcher?.use ?? dispatcher?.readContext
   if (!read) return undefined
@@ -72,7 +73,7 @@ export function clientSettings(): Settings | undefined {
   }
 }
 
-export const clientEnv = (): Env => ({ settings: clientSettings(), provider: TTRClientProvider })
+export const clientEnv = (): Env => ({ settings: providerSettings() ?? defaults, provider: TTRClientProvider })
 
 /** Creates an element the server could not fix, for lack of settings, with those of the provider around it. */
 export function TTRDeferred({ type, props }: { type: unknown; props: Props }) {
