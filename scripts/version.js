@@ -1,6 +1,6 @@
 // The rules of the version number, free of git and files. Used by release.js and check-commits.js.
 
-export const TYPES = ['feat', 'fix', 'perf', 'refactor', 'docs', 'test', 'chore', 'ci']
+export const TYPES = ['feat', 'fix', 'perf', 'refactor', 'docs', 'test', 'build', 'ci', 'chore']
 
 /** Reads a commit message, or returns null when it is not a conventional commit. */
 export function parseCommit(message) {
@@ -8,6 +8,17 @@ export function parseCommit(message) {
   const match = /^([a-z]+)(?:\([a-z0-9.-]+\))?(!)?: (\S.*)$/.exec(subject)
   if (!match || !TYPES.includes(match[1]) || subject.trimEnd().endsWith('.')) return null
   return { type: match[1], breaking: Boolean(match[2]) || /^BREAKING[ -]CHANGE: /m.test(message) }
+}
+
+const SIGNATURES = [
+  /^co-authored-by:\s*(?:claude\s*<|.*@anthropic\.com)/im,
+  /^claude-session:/im,
+  /generated with \[?claude code/i,
+]
+
+/** Tells whether a commit message carries a signature of Claude. */
+export function isSigned(message) {
+  return SIGNATURES.some((signature) => signature.test(message))
 }
 
 /** The part of the version that these commits change, or null when none of them reaches users. */

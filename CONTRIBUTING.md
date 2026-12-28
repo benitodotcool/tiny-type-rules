@@ -28,9 +28,11 @@ npm run check   # typecheck, tests, build, package lint (publint, arethetypeswro
 
 ## Commits
 
-Conventional commits: `type(scope): what changed`, imperative, lowercase, no period (`feat(fr): add a space before the percent sign`). Types: feat, fix, perf, refactor, docs, test, chore, ci. A breaking change takes a `!` before the colon (`feat(vue)!: …`).
+Conventional commits: `type(scope): what changed`, imperative, lowercase, no period (`feat(fr): add a space before the percent sign`). Types: feat, fix, perf, refactor, docs, test, build, ci, chore. A breaking change takes a `!` before the colon (`feat(vue)!: …`).
 
-The next version is read from these messages, so CI checks them on every pull request, title included.
+One logical change per commit, with a body only to explain why. No AI signature: no `Co-Authored-By: Claude`, no `Claude-Session`, no "Generated with Claude Code".
+
+The next version is read from these messages, so CI checks the new commits of every pull request, title included, and of every push to `master`.
 
 ## Pull requests
 
@@ -51,7 +53,7 @@ Maintainers only. Versions follow [Semantic Versioning](https://semver.org):
 | `fix`, `perf` (a fix to a wrong output) | patch | patch |
 | `feat` (a new rule, setting or language) | minor | minor |
 | `!` or `BREAKING CHANGE:` | minor | major |
-| `refactor`, `docs`, `test`, `chore`, `ci` | no release | no release |
+| `refactor`, `docs`, `test`, `build`, `ci`, `chore` | no release | no release |
 
 To release, run the [`Publish` workflow](https://github.com/benitodotcool/tiny-type-rules/actions/workflows/publish.yml) on `master`. It picks the version, dates the changelog, tests, pushes the `chore(release): vX.Y.Z` commit and its tag, publishes to npm with provenance and creates the GitHub release. Choose `major` instead of `auto` to go to `1.0.0`. If npm fails, run it again: it publishes the version already tagged.
 

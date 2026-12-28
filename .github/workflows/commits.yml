@@ -1,6 +1,8 @@
 name: Commits
 
 on:
+  push:
+    branches: [master]
   pull_request:
     types: [opened, synchronize, reopened, edited]
 
@@ -8,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  # The next version is read from these messages.
+  # The next version is read from these messages. Only the new commits are checked, never the history.
   conventional:
     runs-on: ubuntu-latest
     steps:
@@ -17,6 +19,6 @@ jobs:
           fetch-depth: 0
       - run: node scripts/check-commits.js "$BASE..$HEAD"
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
           PR_TITLE: ${{ github.event.pull_request.title }}
