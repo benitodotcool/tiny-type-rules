@@ -1,0 +1,50 @@
+// The rules of the version number, free of git and files. Used by release.js and check-commits.js.
+
+export const TYPES = ['feat', 'fix', 'perf', 'refactor', 'docs', 'test', 'chore', 'ci']
+
+/** Reads a commit message, or returns null when it is not a conventional commit. */
+export function parseCommit(message) {
+  const subject = message.split('\n', 1)[0]
+  const match = /^([a-z]+)(?:\([a-z0-9.-]+\))?(!)?: (\S.*)$/.exec(subject)
+  if (!match || !TYPES.includes(match[1]) || subject.trimEnd().endsWith('.')) return null
+  return { type: match[1], breaking: Boolean(match[2]) || /^BREAKING[ -]CHANGE: /m.test(message) }
+}
+
+/** The part of the version that these commits change, or null when none of them reaches users. */
+export function bumpFor(messages) {
+  const commits = messages.map(parseCommit).filter(Boolean)
+  if (commits.some((commit) => commit.breaking)) return 'breaking'
+  if (commits.some((commit) => commit.type === 'feat')) return 'minor'
+  if (commits.some((commit) => commit.type === 'fix' || commit.type === 'perf')) return 'patch'
+  return null
+}
+
+/** `breaking` stays in 0.x until someone asks for a `major`. */
+export function nextVersion(version, bump) {
+  const [major, minor, patch] = version.split('.').map(Number)
+  if (bump === 'major' || (bump === 'breaking' && major > 0)) return `${major + 1}.0.0`
+  if (bump === 'minor' || bump === 'breaking') return `${major}.${minor + 1}.0`
+  if (bump === 'patch') return `${major}.${minor}.${patch + 1}`
+  throw new Error(`Unknown bump: ${bump}`)
+}
+
+/** Moves the Unreleased notes under the new version, and returns the changelog with those notes. */
+export function releaseChangelog(changelog, { version, previousTag, date, repository }) {
+  const match = /^## \[Unreleased\]\n([\s\S]*?)(?=^## \[|^\[[^\]]+\]: |(?![\s\S]))/m.exec(changelog)
+  if (!match) throw new Error('CHANGELOG.md has no Unreleased section.')
+  const notes = match[1].trim()
+  if (!notes) throw new Error('The Unreleased section of CHANGELOG.md is empty: write what changed for users first.')
+
+  const link = previousTag
+    ? `${repository}/compare/${previousTag}...v${version}`
+    : `${repository}/releases/tag/v${version}`
+  const links = `[Unreleased]: ${repository}/compare/v${version}...HEAD\n[${version}]: ${link}\n`
+  const released = changelog
+    .replace(match[0], () => `## [Unreleased]\n\n## [${version}] - ${date}\n\n${notes}\n\n`)
+    .replace(/^\[Unreleased\]: .*\n?/m, '')
+  const footer = /^\[[^\]]+\]: /m.exec(released)
+  const text = footer
+    ? released.slice(0, footer.index) + links + released.slice(footer.index)
+    : `${released.trimEnd()}\n\n${links}`
+  return { text, notes }
+}

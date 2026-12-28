@@ -28,12 +28,47 @@ npm run check   # typecheck, tests, build, package lint (publint, arethetypeswro
 
 ## Commits
 
-Conventional commits: `type(scope): what changed`, imperative, lowercase, no period (`feat(fr): add a space before the percent sign`). Types: feat, fix, refactor, docs, test, chore, ci.
+Conventional commits: `type(scope): what changed`, imperative, lowercase, no period (`feat(fr): add a space before the percent sign`). Types: feat, fix, perf, refactor, docs, test, chore, ci. A breaking change takes a `!` before the colon (`feat(vue)!: …`).
+
+The next version is read from these messages, so CI checks them on every pull request, title included.
+
+## Pull requests
+
+One subject per pull request, on a branch of its own. The title is a conventional commit. The body says what changes for users, what was tested, and what was not.
+
+A change that users can notice adds a line to the `Unreleased` section of `CHANGELOG.md`, in the same pull request.
+
+## Merging
+
+Every change goes through a pull request, and is merged with a merge commit once CI is green. No review is required: what must not break has a test.
 
 ## Releases
 
-Maintainers only. Versions follow [Semantic Versioning](https://semver.org): a fix to a wrong output is a patch, a new rule, setting or language is a minor, an API change is a major. While in `0.x`, breaking changes bump the minor.
+Maintainers only. Versions follow [Semantic Versioning](https://semver.org):
 
-1. Move the `Unreleased` notes of `CHANGELOG.md` under the new version.
-2. `npm version patch|minor|major` (commits `chore(release): vX.Y.Z` and tags it).
-3. `git push --follow-tags`. The `Publish` workflow tests, publishes to npm with provenance and creates the GitHub release.
+| Commits since the last version | In `0.x` | From `1.0.0` |
+| --- | --- | --- |
+| `fix`, `perf` (a fix to a wrong output) | patch | patch |
+| `feat` (a new rule, setting or language) | minor | minor |
+| `!` or `BREAKING CHANGE:` | minor | major |
+| `refactor`, `docs`, `test`, `chore`, `ci` | no release | no release |
+
+To release, run the [`Publish` workflow](https://github.com/benitodotcool/tiny-type-rules/actions/workflows/publish.yml) on `master`. It picks the version, dates the changelog, tests, pushes the `chore(release): vX.Y.Z` commit and its tag, publishes to npm with provenance and creates the GitHub release. Choose `major` instead of `auto` to go to `1.0.0`. If npm fails, run it again: it publishes the version already tagged.
+
+`npm run release -- --dry-run` shows the next version and its notes without changing anything.
+
+### The first release
+
+npm accepts a trusted publisher only on a package that already exists, so the first version is published from a computer, on an up-to-date `master`:
+
+```sh
+npm login
+npm ci
+npm run release
+npm run check
+npm publish --access public
+git push --follow-tags
+npx npm@latest trust github tiny-type-rules --repo benitodotcool/tiny-type-rules --file publish.yml --allow-publish
+```
+
+npm drops a trusted publisher that has not published anything within two days, so run the last command shortly before the second release.
