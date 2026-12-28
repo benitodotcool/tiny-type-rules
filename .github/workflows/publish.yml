@@ -1,26 +1,56 @@
 name: Publish
 
+# Started by hand: Actions > Publish > Run workflow. Nothing reaches npm without it.
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version to release. "auto" reads it from the commits.
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
 
 permissions:
   contents: write
   id-token: write
 
+concurrency: publish
+
 jobs:
   publish:
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
       - run: npm ci
+      - name: Prepare the version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if [ -n "$(git tag --list "v$version")" ] && [ -z "$(npm view "$name@$version" version 2>/dev/null)" ]; then
+            # An earlier run pushed this version and failed before npm: publish it, without a new one.
+            git checkout "v$version"
+          else
+            npm run release -- "$BUMP"
+            echo "PUSH=true" >> "$GITHUB_ENV"
+          fi
+          echo "TAG=$(git describe --tags --exact-match)" >> "$GITHUB_ENV"
       - run: npm run check
+      # Refused if master moved in the meantime, and then nothing is published: run it again.
+      - run: git push --atomic origin HEAD:refs/heads/master "refs/tags/$TAG"
+        if: env.PUSH == 'true'
       # Trusted publishing: npm authenticates this workflow through OIDC and adds provenance, no token stored.
       - run: npm publish --access public
-      - run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+      - run: gh release create "$TAG" --verify-tag --title "$TAG" --notes "$(git tag --list "$TAG" --format='%(contents:body)')"
         env:
           GH_TOKEN: ${{ github.token }}
