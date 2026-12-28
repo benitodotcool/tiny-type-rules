@@ -136,3 +136,13 @@ test('watch fixes the DOM, then every change, and stops', async () => {
   delete globalThis.MutationObserver
   await window.happyDOM.close()
 })
+
+test('watch leaves editable content alone', async () => {
+  const { Window } = await import('happy-dom')
+  const window = new Window()
+  const { document } = window
+  document.body.innerHTML = '<div contenteditable="true"><p>Oui !</p></div><div contenteditable="false">Oui !</div>'
+  fixElement(document.body, 'fr')
+  assert.equal(document.body.textContent, nb('Oui !Oui^!'))
+  await window.happyDOM.close()
+})

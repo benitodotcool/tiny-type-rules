@@ -79,7 +79,8 @@ export class Run {
 // Horizontal spaces only: line breaks are never touched.
 const S = '[ \\t\\u00A0\\u2000-\\u200A\\u202F\\u205F]'
 const OPENERS = '\\s\\p{Ps}\\p{Pi}\\-\\u2013\\u2014/'
-const AFTER_PUNCT = '(?=$|[\\s\\p{Pe}\\p{Pi}\\p{Pf}.,…;:!?"\'])'
+// U+FFFC stands for an element, which ends the word before it.
+const AFTER_PUNCT = '(?=$|[\\s\\p{Pe}\\p{Pi}\\p{Pf}.,…;:!?"\'\\uFFFC])'
 // What may sit right before an opening quote, and right after a closing one.
 const QUOTE_BEFORE = new RegExp(`[${OPENERS}:;,]`, 'u')
 const QUOTE_AFTER = /[\s\p{Pe}\p{Pf}.,…;:!?]/u
@@ -112,8 +113,8 @@ function lastWord(text: string): number {
     let start = i
     while (start && !space.test(text[start - 1]!)) start--
     if (start === i) return 0
-    // U+FFFC stands for inline code or an unknown entity: a word too.
-    const word = /[\p{L}\p{N}\uFFFC]/u.test(text.slice(start, i))
+    // U+FFFC stands for inline code, U+E000 for an unknown entity: words too.
+    const word = /[\p{L}\p{N}\uFFFC\uE000]/u.test(text.slice(start, i))
     i = start
     while (i && space.test(text[i - 1]!)) i--
     if (!i) return 0
@@ -142,20 +143,26 @@ export function compile(c: LocaleConfig): (run: Run) => void {
     steps.push((run) => {
       let depth = 0
       let single = 0
+      // Offset right after the last straight quote that closed: a `'` there is an apostrophe (`"Hamlet"'s`).
+      let closed = -1
       run.replace(re, (m) => {
         const ch = m[0]
         if (ch === "'") {
-          if (!c.singleQuotes) return isSet(c.apostrophe) ? c.apostrophe : ch
+          const apostrophe = isSet(c.apostrophe) ? c.apostrophe : ch
+          if (!c.singleQuotes || (m.index === closed && /\p{L}/u.test(m.input![closed + 1] ?? ''))) return apostrophe
           if (opens(m, single)) return single++, c.singleQuotes[0]
           single = Math.max(0, single - 1)
           return c.singleQuotes[1]
         }
+        // A language may open and close with the same mark, as Swedish does (`”så”`).
+        if (ch !== '"' && q![0] === q![1]) return (depth = opens(m, depth) ? depth + 1 : Math.max(0, depth - 1)), ch
         if (ch !== '"') return (depth = ch === q![0] ? depth + 1 : Math.max(0, depth - 1)), ch
         if (!q) return ch
         if (opens(m, depth)) return q[depth++ ? 2 : 0]
         // An unmatched closing quote right after a digit is an inch mark: `27"`.
         if (!depth && /\d/.test(m.input![m.index! - 1] ?? '')) return ch
         depth = Math.max(0, depth - 1)
+        closed = m.index! + 1
         return q[depth ? 3 : 1]
       })
     })
@@ -175,8 +182,8 @@ export function compile(c: LocaleConfig): (run: Run) => void {
   }
   if (isSet(c.thousandsSeparator)) {
     const sep = c.thousandsSeparator
-    const space = new RegExp(S, 'gu')
-    add(new RegExp(`(?<![\\d.,])\\d{1,3}(?:${S}\\d{3})+(?!\\d)`, 'gu'), (m) => m[0].replace(space, sep))
+    const space = new RegExp(`${S}+`, 'gu')
+    add(new RegExp(`(?<![\\d.,])\\d{1,3}(?:${S}+\\d{3})+(?!\\d)`, 'gu'), (m) => m[0].replace(space, sep))
   }
   if (isSet(c.unitSpace) && c.units?.length) {
     add(new RegExp(`(?<=\\d)${S}+(?=(?:${words(c.units)})(?![\\p{L}\\p{N}'’]))`, 'gu'), c.unitSpace)
@@ -185,7 +192,8 @@ export function compile(c: LocaleConfig): (run: Run) => void {
     const abbr = `(?<![\\p{L}\\p{N}])(?:${words(c.abbreviations)})`
     add(new RegExp(`(?<=${abbr})${S}+(?=[\\p{L}\\p{N}])`, 'gu'), c.abbreviationSpace)
   }
-  if (isSet(c.dash)) add(new RegExp(`(?<=\\S${S})--?(?=${S}\\S)`, 'gu'), c.dash)
+  // The hyphen comes first in the regex, so a long series of spaces stays linear.
+  if (isSet(c.dash)) add(new RegExp(`--?(?<=\\S${S}+--?)(?=${S}+\\S)`, 'gu'), c.dash)
   // Last, so the final word carries the punctuation after it (`cri !`, `fin …`).
   if (isSet(c.widowSpace)) {
     const space = c.widowSpace
