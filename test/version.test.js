@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { bumpFor, nextVersion, parseCommit, releaseChangelog } from '../scripts/version.js'
+import { bumpFor, isSigned, nextVersion, parseCommit, releaseChangelog } from '../scripts/version.js'
 
 const repository = 'https://example.com/repo'
 
@@ -9,8 +9,23 @@ test('reads conventional commits only', () => {
   assert.deepEqual(parseCommit('feat(fr): add a rule'), { type: 'feat', breaking: false })
   assert.deepEqual(parseCommit('feat(vue)!: drop a prop'), { type: 'feat', breaking: true })
   assert.deepEqual(parseCommit('fix: a\n\nBREAKING CHANGE: b'), { type: 'fix', breaking: true })
+  assert.deepEqual(parseCommit('build: a'), { type: 'build', breaking: false })
   for (const wrong of ['Creating README.md', 'feature: a', 'fix:a', 'fix: a.', 'Fix: a', 'fix(): a']) {
     assert.equal(parseCommit(wrong), null, wrong)
+  }
+})
+
+test('spots the signatures of Claude, not a person of that name', () => {
+  for (const line of [
+    'Co-Authored-By: Claude Opus <noreply@anthropic.com>',
+    'Co-authored-by: Claude <someone@example.com>',
+    'Claude-Session: https://claude.ai/code/session',
+    '🤖 Generated with [Claude Code](https://claude.com/claude-code)',
+  ]) {
+    assert.equal(isSigned(`fix: a\n\n${line}`), true, line)
+  }
+  for (const line of ['Co-Authored-By: Claude Dupont <claude@example.com>', 'Mention Claude in the docs.']) {
+    assert.equal(isSigned(`fix: a\n\n${line}`), false, line)
   }
 })
 
