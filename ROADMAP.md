@@ -1,6 +1,6 @@
 # Roadmap
 
-What is planned, roughly in order. Nothing here is promised for a date. Ideas and votes are welcome in the [issues](https://github.com/benitodotcool/tiny-type-rules/issues).
+What is planned, roughly in order. Nothing here is promised for a date. Ideas and votes are welcome in the [issues](https://github.com/brun-network/tiny-type-rules/issues).
 
 ## Next: sites without hydration
 

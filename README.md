@@ -1,7 +1,7 @@
 # tiny-type-rules
 
 [![npm](https://img.shields.io/npm/v/tiny-type-rules)](https://www.npmjs.com/package/tiny-type-rules)
-[![CI](https://github.com/benitodotcool/tiny-type-rules/actions/workflows/ci.yml/badge.svg)](https://github.com/benitodotcool/tiny-type-rules/actions/workflows/ci.yml)
+[![CI](https://github.com/brun-network/tiny-type-rules/actions/workflows/ci.yml/badge.svg)](https://github.com/brun-network/tiny-type-rules/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/tiny-type-rules)](LICENSE)
 
 Micro-typography for the web, in French and English: non-breaking spaces before `; : ! ?`, curly quotes and apostrophes, `« guillemets »`, ellipses.

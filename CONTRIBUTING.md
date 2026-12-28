@@ -55,7 +55,7 @@ Maintainers only. Versions follow [Semantic Versioning](https://semver.org):
 | `!` or `BREAKING CHANGE:` | minor | major |
 | `refactor`, `docs`, `test`, `build`, `ci`, `chore` | no release | no release |
 
-To release, run the [`Publish` workflow](https://github.com/benitodotcool/tiny-type-rules/actions/workflows/publish.yml) on `master`. It picks the version, dates the changelog, tests, pushes the `chore(release): vX.Y.Z` commit and its tag, publishes to npm with provenance and creates the GitHub release. Choose `major` instead of `auto` to go to `1.0.0`. If npm fails, run it again: it publishes the version already tagged.
+To release, run the [`Publish` workflow](https://github.com/brun-network/tiny-type-rules/actions/workflows/publish.yml) on `master`. It picks the version, dates the changelog, tests, pushes the `chore(release): vX.Y.Z` commit and its tag, publishes to npm with provenance and creates the GitHub release. Choose `major` instead of `auto` to go to `1.0.0`. If npm fails, run it again: it publishes the version already tagged.
 
 `npm run release -- --dry-run` shows the next version and its notes without changing anything.
 
@@ -70,7 +70,7 @@ npm run release
 npm run check
 npm publish --access public
 git push --follow-tags
-npx npm@latest trust github tiny-type-rules --repo benitodotcool/tiny-type-rules --file publish.yml --allow-publish
+npx npm@latest trust github tiny-type-rules --repo brun-network/tiny-type-rules --file publish.yml --allow-publish
 ```
 
 npm drops a trusted publisher that has not published anything within two days, so run the last command shortly before the second release.
