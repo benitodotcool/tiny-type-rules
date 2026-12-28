@@ -1,6 +1,7 @@
 import { cachedParts, cachedValue } from '../cache.ts'
 import { createTypo, type Typo, type TypoOptions } from '../index.ts'
 import { BREAK, enter, INLINE, OPAQUE, type Scope } from '../scope.ts'
+import { withDefaults } from './defaults.ts'
 
 /** What `TTRProvider` takes: the default language and per-language settings. */
 export type Settings = Pick<TypoOptions, 'locale' | 'locales'>
@@ -20,7 +21,7 @@ export function fixerFor(settings: Settings | undefined): Typo {
 
 /** What a runtime knows while it creates an element. */
 export interface Env {
-  /** Settings of the nearest provider, undefined when none is known. */
+  /** Settings of the nearest provider, or those of `next.config`; undefined when none is known. */
   settings: Settings | undefined
   /** The `TTRProvider` of this side, server or client. */
   provider: unknown
@@ -132,9 +133,9 @@ export function build(
   if (isNextScript(type)) scope = { ...scope, skip: true }
   // The provider's own children were created before it: they take its settings, not those around it.
   if (type === env.provider && props) {
-    const { locale, locales } = props as Settings
-    env = { ...env, settings: { locale, locales } }
-    scope = { ...scope, locale }
+    const settings = withDefaults(props as Settings)
+    env = { ...env, settings, deferred: undefined }
+    scope = { ...scope, locale: settings.locale }
   }
   let next = props
   if (props && 'children' in props && (inherited || scope !== base)) {
@@ -142,7 +143,6 @@ export function build(
   }
   const defer =
     env.deferred &&
-    !env.settings &&
     !scope.skip &&
     !scope.locale &&
     (typeof type === 'string' || isClientReference(type)) &&
