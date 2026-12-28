@@ -2,7 +2,7 @@ import { getCurrentInstance, hasInjectionContext, inject, toDisplayString, type 
 
 import { cachedParts, cachedValue } from '../cache.ts'
 import { createTypo, type Typo, type TypoOptions } from '../index.ts'
-import { OPAQUE, SKIP } from '../scope.ts'
+import { BREAK, INLINE, OPAQUE, SKIP } from '../scope.ts'
 import type { DomNode } from '../tree.ts'
 
 export type TTRPluginOptions = TypoOptions & {
@@ -21,17 +21,20 @@ export const useTTR = (): Typo => (hasInjectionContext() ? inject(TTR_KEY, built
 type Scope = { skip: boolean; locale?: string }
 type Props = Record<string, unknown> | null | undefined
 
-const has = (props: Props, name: string) => props != null && name in props && props[name] !== false
+const has = (props: Props, name: string) => props?.[name] != null && props[name] !== false
 /** Scope set on the components around the current render (`<Card lang="en">`), innermost first. */
 function runtimeScope(fallback: string | undefined): Scope {
+  let locale: string | undefined
+  let skip: boolean | undefined
+  // The innermost language and the innermost on/off switch win, each on its own.
   for (let instance = getCurrentInstance(); instance; instance = instance.parent) {
     const props = instance.vnode.props
-    if (has(props, 'data-ttr')) return { skip: false, locale: fallback }
-    if (has(props, 'data-ttr-prevent')) return { skip: true }
+    if (skip === undefined && has(props, 'data-ttr')) skip = false
+    if (skip === undefined && has(props, 'data-ttr-prevent')) skip = true
     const lang = props?.['data-ttr-lang'] ?? props?.lang
-    if (typeof lang === 'string') return { skip: false, locale: lang }
+    if (typeof lang === 'string') locale ??= lang
   }
-  return { skip: false, locale: fallback }
+  return { skip: skip ?? false, locale: locale ?? fallback }
 }
 
 /** `app.use(TTRPlugin, { locale: 'fr' })`: lets the `ttrTransform` templates fix their text. */
@@ -39,25 +42,27 @@ export const TTRPlugin = {
   install(app: App, options: TTRPluginOptions = {}) {
     const fixer = createTypo({ locales: options.locales })
     const current = () => options.getLocale?.() ?? options.locale
-    // `local`: a language set in the template, `'+'` for `data-ttr`, undefined to inherit.
-    const scope = (local?: string): Scope =>
-      local === '+' ? { skip: false, locale: current() } : local ? { skip: false, locale: local } : runtimeScope(current())
+    // `local`: a language set in the template. `on`: `data-ttr` in the template, whatever is around the component.
+    const scope = (local?: string, on = false): Scope => {
+      const { skip, locale } = runtimeScope(current())
+      return { skip: skip && !on, locale: typeof local === 'string' ? local : locale }
+    }
 
     // Interpolated objects and arrays render as JSON: a word to the rules, left as is.
     const isText = (piece: unknown) => typeof piece === 'string' || typeof piece === 'number'
-    app.config.globalProperties.$ttr = (pieces: unknown[], index: number, local?: string) => {
+    app.config.globalProperties.$ttr = (pieces: unknown[], index: number, local?: string, on?: boolean) => {
       const piece = pieces[index]
-      const { skip, locale } = scope(local)
+      const { skip, locale } = scope(local, on)
       if (skip || !locale || !isText(piece)) return toDisplayString(piece)
       const texts = pieces.map((p) => (p == null ? '' : isText(p) ? String(p) : OPAQUE))
       return cachedParts(fixer, texts, locale)[index]
     }
-    app.config.globalProperties.$ttrHtml = (html: unknown, local?: string) => {
-      const { skip, locale } = scope(local)
+    app.config.globalProperties.$ttrHtml = (html: unknown, local?: string, on?: boolean) => {
+      const { skip, locale } = scope(local, on)
       return skip || !locale || typeof html !== 'string' ? html : fixer.html(html, locale)
     }
-    app.config.globalProperties.$ttrValue = (value: unknown, local?: string) => {
-      const { skip, locale } = scope(local)
+    app.config.globalProperties.$ttrValue = (value: unknown, local?: string, on?: boolean) => {
+      const { skip, locale } = scope(local, on)
       return skip || !locale ? value : cachedValue(fixer, value, locale)
     }
 
@@ -100,41 +105,75 @@ type Node = {
   props?: Prop[]
   children?: Node[]
 }
-type Prop = { type: number; name: string; value?: { content: string }; arg?: { content?: string }; exp?: { content: string; ast?: unknown } }
-type Compiled = { skip: boolean; locale?: string; explicit: boolean }
-
-function compiledScope(node: Node, parent: Compiled): Compiled {
-  const attr = (name: string) => node.props?.find((p) => p.type === ATTRIBUTE && p.name === name)
-  if (attr('data-ttr')) return { skip: false, locale: attr('lang')?.value?.content ?? parent.locale, explicit: true }
-  const lang = (attr('data-ttr-lang') ?? attr('lang'))?.value?.content
-  // A Vue `<template>` (v-if, v-for, slots) only groups nodes: it is no HTML template element.
-  const tag = node.tagType === ELEMENT_TAG ? (node.tag ?? '') : ''
-  const skip = parent.skip || !!attr('data-ttr-prevent') || SKIP.has(tag)
-  return lang ? { skip, locale: lang, explicit: true } : { ...parent, skip }
-}
+type Prop = { type: number; name: string; modifiers?: unknown[]; loc?: unknown; value?: { content: string }; arg?: { content?: string }; exp?: { content: string; ast?: unknown } }
+/** `locale`: the source of a JS expression, set once the template names a language. `on`: under a `data-ttr`. */
+type Compiled = { skip: boolean; on: boolean; locale?: string }
 
 const expression = (content: string, loc: unknown) => ({ type: SIMPLE_EXPRESSION, content, isStatic: false, constType: 0, loc })
-const localOf = (scope: Compiled) => (scope.explicit ? JSON.stringify(scope.locale ?? '+') : 'undefined')
+const isBind = (prop: Prop, name: string) => prop.type === DIRECTIVE && prop.name === 'bind' && prop.arg?.content === name
+/** The expression a `v-bind` gives its argument, `:lang` alone being short for `:lang="lang"`. */
+const bound = (prop: Prop) =>
+  prop.exp?.content ?? prop.arg!.content!.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())
+
+const isLiteral = (source: string) => source.startsWith('"')
+
+/** Source of the language an element sets, static (`lang="en"`) or bound (`:lang="post.lang"`). */
+function langOf(node: Node): string | undefined {
+  for (const name of ['data-ttr-lang', 'lang']) {
+    for (const prop of node.props ?? []) {
+      if (prop.type === ATTRIBUTE && prop.name === name && prop.value) return JSON.stringify(prop.value.content)
+      if (isBind(prop, name)) return `(${bound(prop)})`
+    }
+  }
+  return undefined
+}
+
+function compiledScope(node: Node, parent: Compiled): Compiled {
+  const has = (name: string) => !!node.props?.some((p) => p.type === ATTRIBUTE && p.name === name)
+  const lang = langOf(node)
+  // A bound language may be missing at runtime: the one around it applies.
+  const locale = lang && !isLiteral(lang) && parent.locale ? `(${lang} ?? ${parent.locale})` : (lang ?? parent.locale)
+  if (has('data-ttr')) return { skip: false, on: true, locale }
+  // A Vue `<template>` (v-if, v-for, slots) only groups nodes: it is no HTML template element.
+  // Nuxt's `<Script>` and `<Style>` hold code, like the elements they render.
+  const tag = node.tagType === ELEMENT_TAG || /^(Script|Style)$/.test(node.tag ?? '') ? (node.tag ?? '').toLowerCase() : ''
+  const prevent = has('data-ttr-prevent') || SKIP.has(tag)
+  return { skip: parent.skip || prevent, on: parent.on && !prevent, locale }
+}
 
 function visit(node: Node, scope: Compiled): void {
-  const local = localOf(scope)
+  const local = `${scope.locale ?? 'undefined'}, ${scope.on}`
   if (node.type === ELEMENT && node.tagType === COMPONENT) {
     // Hand the template's scope to the component, whose own text is fixed in its own template.
-    const names = new Set(node.props?.map((p) => p.name))
-    const add = (name: string, value?: string) =>
-      node.props!.push({ type: ATTRIBUTE, name, value: value === undefined ? undefined : { content: value }, loc: node.loc } as Prop)
-    if (scope.skip && !names.has('data-ttr-prevent') && !names.has('data-ttr')) add('data-ttr-prevent')
-    else if (scope.explicit && scope.locale && !names.has('lang') && !names.has('data-ttr-lang')) add('data-ttr-lang', scope.locale)
+    const names = new Set(node.props?.map((p) => (p.type === DIRECTIVE && p.name === 'bind' ? p.arg?.content : p.name)))
+    const flag = (name: string) => node.props!.push({ type: ATTRIBUTE, name, value: undefined, loc: node.loc })
+    if (scope.skip && !names.has('data-ttr-prevent') && !names.has('data-ttr')) flag('data-ttr-prevent')
+    if (scope.on && !names.has('data-ttr-prevent') && !names.has('data-ttr')) flag('data-ttr')
+    if (!scope.skip && scope.locale && !names.has('lang') && !names.has('data-ttr-lang')) {
+      node.props!.push(
+        isLiteral(scope.locale)
+          ? { type: ATTRIBUTE, name: 'data-ttr-lang', value: { content: JSON.parse(scope.locale) as string }, loc: node.loc }
+          : ({
+              type: DIRECTIVE,
+              name: 'bind',
+              arg: { ...expression('data-ttr-lang', node.loc), isStatic: true, constType: 3 },
+              exp: expression(scope.locale, node.loc),
+              modifiers: [],
+              loc: node.loc,
+            } as Prop),
+      )
+    }
   }
   const children = node.children ?? []
   for (const child of children) if (child.type === ELEMENT) visit(child, compiledScope(child, scope))
   if (scope.skip) return
 
   for (const prop of node.props ?? []) {
-    if (prop.type !== DIRECTIVE || !prop.exp) continue
+    if (prop.type !== DIRECTIVE) continue
     const wrap =
-      prop.name === 'html' ? '$ttrHtml' : prop.name === 'bind' && prop.arg?.content === 'value' && node.tagType === COMPONENT ? '$ttrValue' : ''
-    if (!wrap) continue
+      prop.name === 'html' ? '$ttrHtml' : isBind(prop, 'value') && node.tagType === COMPONENT ? '$ttrValue' : ''
+    if (!wrap || (!prop.exp && !prop.arg)) continue
+    prop.exp ??= expression(bound(prop), prop.loc)
     prop.exp.content = `${wrap}((${prop.exp.content}), ${local})`
     // Vue parsed the expression already: drop that tree so the new text is parsed again.
     prop.exp.ast = undefined
@@ -145,7 +184,7 @@ function visit(node: Node, scope: Compiled): void {
   children.forEach((child, i) => {
     if (child.type === TEXT) at.set(i, pieces.push(JSON.stringify(child.content)) - 1)
     else if (child.type === INTERPOLATION) at.set(i, pieces.push(`(${(child.content as { content: string }).content})`) - 1)
-    else if (child.type !== COMMENT) pieces.push(JSON.stringify(OPAQUE))
+    else if (child.type !== COMMENT) pieces.push(JSON.stringify(child.tagType === ELEMENT_TAG && !INLINE.has(child.tag!) ? BREAK : OPAQUE))
   })
   const hasText = [...at.keys()].some((i) => children[i]!.type === INTERPOLATION || /\S/.test(String(children[i]!.content)))
   if (!hasText) return
@@ -162,5 +201,5 @@ function visit(node: Node, scope: Compiled): void {
  */
 export function ttrTransform(node: Node): void {
   // The whole template at once, before Vue's own transforms copy any part of it (SSR slots).
-  if (node.type === 0) visit(node, { skip: false, explicit: false })
+  if (node.type === 0) visit(node, { skip: false, on: false })
 }

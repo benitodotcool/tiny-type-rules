@@ -89,12 +89,18 @@ export interface DomNode {
   getAttribute?(name: string): string | null
 }
 
+const isEditable = (n: DomNode) => {
+  const value = n.getAttribute?.('contenteditable') ?? null
+  return value !== null && value.toLowerCase() !== 'false'
+}
+
 const dom: Adapter<DomNode> = {
   kind: (n) => (n.nodeType === 3 ? 'text' : n.nodeType === 1 ? 'element' : n.nodeType === 8 ? 'transparent' : 'block'),
   text: (n) => n.nodeValue ?? '',
   setText: (n, text) => void (n.nodeValue = text),
   tag: (n) => n.localName ?? '',
-  attr: (n, name) => n.getAttribute?.(name) ?? null,
+  // Rewriting text someone is typing would move their caret: editable content counts as prevented.
+  attr: (n, name) => n.getAttribute?.(name) ?? (name === 'data-ttr-prevent' && isEditable(n) ? '' : null),
   children: (n) => n.childNodes,
 }
 

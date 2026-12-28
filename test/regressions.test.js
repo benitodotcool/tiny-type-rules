@@ -229,7 +229,37 @@ test('thousands stay linear on huge numbers', () => {
   assert.ok(performance.now() - start < 100)
 })
 
+test('dashes stay linear on long series of spaces', () => {
+  const typo = createTypo({ locales: { fr: { dash: '–' } } })
+  const start = performance.now()
+  typo.text('a' + ' '.repeat(40000) + '- b', 'fr')
+  assert.ok(performance.now() - start < 100)
+})
+
 test('widows count inline code as a word', () => {
   const typo = createTypo({ locales: { fr: { widowSpace: ' ' } } })
   assert.equal(typo.html('<p>Le titre : <code>npm i</code> !</p>', 'fr'), nb('<p>Le titre~:~<code>npm i</code>^!</p>'))
+})
+
+test('a possessive after a quoted title', () => {
+  assert.equal(fixText('"Hamlet"\'s plot and "\'nested\'"', 'en'), '“Hamlet”’s plot and “‘nested’”')
+})
+
+test('a language that opens and closes with the same mark', () => {
+  const typo = createTypo({ locales: { sv: { quotes: ['”', '”', '’', '’'] } } })
+  assert.equal(typo.text('”Hej” och "du"', 'sv'), '”Hej” och ”du”')
+  assert.equal(typo.text('"Hej" och "du"', 'sv'), '”Hej” och ”du”')
+})
+
+test('double spaces around numbers and dashes settle in one pass', () => {
+  const typo = createTypo({ locales: { fr: { thousandsSeparator: '\u202F', dash: '–', widowSpace: '\u00A0' } } })
+  for (const [text, expected] of [['10  000', '10^000'], ['un -  deux', 'un –~deux']]) {
+    assert.equal(typo.text(text, 'fr'), nb(expected))
+    assert.equal(typo.text(nb(expected), 'fr'), nb(expected))
+  }
+})
+
+test('punctuation before inline code, but not inside a URL with entities', () => {
+  assert.equal(fixHtml('Lancez :<code>npm i</code>', 'fr'), nb('Lancez~:<code>npm i</code>'))
+  assert.equal(fixHtml('https://a.fr/b?&amp;c', 'fr'), 'https://a.fr/b?&amp;c')
 })

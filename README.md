@@ -13,7 +13,7 @@ fixText('Il a dit : "C\'est l\'été !"', 'fr') // Il a dit : « C’est l’ét
 fixText('She said "it\'s fine" !', 'en')       // She said “it’s fine”!
 ```
 
-- **Tiny and fast.** No dependency, under 9 kB gzipped before minification, a few microseconds per string.
+- **Tiny and fast.** No dependency, under 7 kB minified and gzipped, a few microseconds per string.
 - **Works everywhere.** Server first (SSR, static builds, edge), browser too. Plain text, HTML, Portable Text, rehype / MDX, live DOM, and automatic in Next.js and Nuxt: set it up once, every text of the app is fixed.
 - **Yours to tune.** Each language is a plain settings object. Change one character, turn a rule off, add a language.
 - **Accessible by design.** Only swaps characters for their Unicode equivalents: no markup, no invisible characters, nothing that changes what a screen reader announces.
@@ -153,7 +153,7 @@ import { fixElement } from 'tiny-type-rules'
 fixElement(document.querySelector('main'))
 ```
 
-Rewrites text nodes in place, never adds or removes a node. The `lang` and `data-*` attributes of the element's ancestors apply, so `<html lang="fr">` is enough.
+Rewrites text nodes in place, never adds or removes a node. Editable content (`contenteditable`) is left alone, so a rich text editor keeps its caret. The `lang` and `data-*` attributes of the element's ancestors apply, so `<html lang="fr">` is enough.
 
 To keep a page fixed while its content changes, watch it instead. Each change fixes the paragraph it belongs to, batched, and the returned function stops watching:
 
@@ -386,6 +386,20 @@ That is all: `<h1>{post.title}</h1>` comes out fixed. `TTRProvider` takes `local
 
 A site in several languages sets the language per request, for instance in `app/[lang]/layout.tsx`: `<TTRProvider locale={lang}>`. A nested provider overrides its parent.
 
+When a visitor follows a link, Next.js renders the new page without its layout, so the server does not know the settings there. The text of your elements is then fixed on the way to the browser, with nothing to do. What a Server Component receives as a prop is not: the `value` of `PortableText`, the text of `next/link`. In a page that uses them, wrap the content in the provider too:
+
+```tsx
+// app/[lang]/posts/[slug]/page.tsx
+return (
+  <TTRProvider locale={lang}>
+    <PortableText value={post.body} />
+    <Link href="/">Retour à l'accueil !</Link>
+  </TTRProvider>
+)
+```
+
+The code inside `next/script` is never touched.
+
 For a text that is no child of an element (an attribute, a `title`), `useTTR()` returns the fixer of the provider in a Client Component: `placeholder={useTTR().text('Votre nom : ici')}`.
 
 With the Pages Router, put `TTRProvider` in `_app.tsx`; the `jsxImportSource` line is the same.
@@ -415,7 +429,7 @@ export default defineNuxtConfig({
 })
 ```
 
-Every template of your app is fixed while it renders, `v-html` and Portable Text passed as `:value` included. `ttr` takes `locale`, `locales` (your [settings](#settings)) and `auto`, all optional. Without `locale`, the module uses `app.head.htmlAttrs.lang`. With `@nuxtjs/i18n`, the rules follow the current language.
+Every template of your app is fixed while it renders, bound languages (`:lang="post.lang"`), `v-html` and Portable Text passed as `:value` included. `ttr` takes `locale`, `locales` (your [settings](#settings)) and `auto`, all optional. Without `locale`, the module uses `app.head.htmlAttrs.lang`. With `@nuxtjs/i18n`, the rules follow the current language.
 
 For a text that is not in a template (an attribute built in script, a meta tag), `useTTR()` is auto-imported: `useTTR().text('Votre nom : ici')`.
 

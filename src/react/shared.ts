@@ -1,12 +1,12 @@
 import { cachedParts, cachedValue } from '../cache.ts'
 import { createTypo, type Typo, type TypoOptions } from '../index.ts'
-import { enter, OPAQUE, type Scope } from '../scope.ts'
+import { BREAK, enter, INLINE, OPAQUE, type Scope } from '../scope.ts'
 
 /** What `TTRProvider` takes: the default language and per-language settings. */
 export type Settings = Pick<TypoOptions, 'locale' | 'locales'>
 
-type Props = Record<string, unknown>
-type Jsx = (type: unknown, props: Props, key?: unknown, ...rest: unknown[]) => unknown
+export type Props = Record<string, unknown>
+export type Jsx = (type: unknown, props: Props, key?: unknown, ...rest: unknown[]) => unknown
 
 const fixers = new Map<string, Typo>()
 
@@ -18,17 +18,47 @@ export function fixerFor(settings: Settings | undefined): Typo {
   return typo
 }
 
+/** What a runtime knows while it creates an element. */
+export interface Env {
+  /** Settings of the nearest provider, undefined when none is known. */
+  settings: Settings | undefined
+  /** The `TTRProvider` of this side, server or client. */
+  provider: unknown
+  /** Client Component that creates an element later, in the browser or during SSR, where the settings are known. */
+  deferred?: unknown
+}
+
+const CLIENT_REFERENCE = Symbol.for('react.client.reference')
+const isClientReference = (type: unknown): type is { $$id?: unknown } =>
+  typeof type === 'function' && (type as { $$typeof?: unknown }).$$typeof === CLIENT_REFERENCE
+
+/** `next/script`: its text is JavaScript. Next marks the component; on the server only its module path shows. */
+function isNextScript(type: unknown): boolean {
+  if (isClientReference(type)) return /next[\\/]dist[\\/](?:esm[\\/])?client[\\/]script\b/.test(String(type.$$id))
+  return typeof type === 'function' && '__nextScript' in type
+}
+
 const isElement = (node: unknown): node is object => typeof node === 'object' && node !== null && '$$typeof' in node
+
+/** Whether a node is an HTML element that is not inline, such as `<br />`. */
+function isBreak(node: unknown): boolean {
+  if (!isElement(node)) return false
+  const type = written.get(node)?.type ?? (node as { type?: unknown }).type
+  return typeof type === 'string' && !INLINE.has(type)
+}
 
 function fixChildren(typo: Typo, children: unknown, locale: string): unknown {
   const parts: string[] = []
+  let hasText = false
   const collect = (node: unknown): void => {
-    if (typeof node === 'string' || typeof node === 'number') parts.push(String(node))
-    else if (Array.isArray(node)) node.forEach(collect)
-    else if (node != null && typeof node !== 'boolean') parts.push(OPAQUE)
+    if (typeof node === 'string' || typeof node === 'number') {
+      hasText = true
+      parts.push(String(node))
+    } else if (Array.isArray(node)) node.forEach(collect)
+    else if (node != null && typeof node !== 'boolean') parts.push(isBreak(node) ? BREAK : OPAQUE)
   }
   collect(children)
-  if (parts.every((part) => part === OPAQUE)) return children
+  if (!hasText) return children
   const fixed = cachedParts(typo, parts, locale)
   let i = 0
   let changed = false
@@ -45,6 +75,13 @@ function fixChildren(typo: Typo, children: unknown, locale: string): unknown {
   }
   const out = rebuild(children)
   return changed ? out : children
+}
+
+/** Whether `fixProps` has something to fix in an element created with these props. */
+function hasText(type: unknown, props: Props): boolean {
+  const text = (node: unknown): boolean =>
+    typeof node === 'string' ? /\S/.test(node) : Array.isArray(node) && node.some(text)
+  return text(props.children) || (typeof type === 'string' ? !!props.dangerouslySetInnerHTML : Array.isArray(props.value))
 }
 
 function fixProps(settings: Settings | undefined, type: unknown, props: Props, scope: Scope): Props {
@@ -66,38 +103,53 @@ function fixProps(settings: Settings | undefined, type: unknown, props: Props, s
   return out
 }
 
-// Elements this runtime made, with their props as written, so a scope set by an
+// Elements this runtime made, with the function and props that made them, so a scope set by an
 // ancestor (`lang`, `data-ttr-prevent`) can fix them again: JSX builds children first.
-const written = new WeakMap<object, [unknown, Props, unknown, unknown[]]>()
+const written = new WeakMap<object, { jsx: Jsx; type: unknown; props: Props; key: unknown; rest: unknown[] }>()
 
-function restore(jsx: Jsx, settings: Settings | undefined, node: unknown, scope: Scope): unknown {
-  if (Array.isArray(node)) return node.map((child) => restore(jsx, settings, child, scope))
+function restore(env: Env, node: unknown, scope: Scope): unknown {
+  if (Array.isArray(node)) return node.map((child) => restore(env, child, scope))
   const original = isElement(node) ? written.get(node) : undefined
-  return original ? build(jsx, settings, original[0], original[1], original[2], original[3], scope) : node
+  return original ? build(original.jsx, env, original.type, original.props, original.key, original.rest, scope) : node
 }
 
 /** Creates an element with its text fixed, the way React's own `jsx` would create it. */
 export function build(
   jsx: Jsx,
-  settings: Settings | undefined,
+  env: Env,
   type: unknown,
   props: Props,
   key: unknown,
   rest: unknown[],
   inherited?: Scope,
 ): unknown {
-  const base = inherited ?? { name: '', depth: 0, skip: false, locale: settings?.locale }
+  const base = inherited ?? { name: '', depth: 0, skip: false, locale: env.settings?.locale }
   const attr = (name: string) => {
     const value = props?.[name]
     return value == null || value === false ? null : String(value)
   }
-  const scope = (props && enter(typeof type === 'string' ? type : '', attr, base)) ?? base
+  let scope = (props && enter(typeof type === 'string' ? type : '', attr, base)) ?? base
+  if (isNextScript(type)) scope = { ...scope, skip: true }
+  // The provider's own children were created before it: they take its settings, not those around it.
+  if (type === env.provider && props) {
+    const { locale, locales } = props as Settings
+    env = { ...env, settings: { locale, locales } }
+    scope = { ...scope, locale }
+  }
   let next = props
   if (props && 'children' in props && (inherited || scope !== base)) {
-    next = { ...props, children: restore(jsx, settings, props.children, scope) }
+    next = { ...props, children: restore(env, props.children, scope) }
   }
-  if (next) next = fixProps(settings, type, next, scope)
-  const element = jsx(type, next, key, ...rest)
-  if (props && isElement(element)) written.set(element, [type, props, key, rest])
+  const defer =
+    env.deferred &&
+    !env.settings &&
+    !scope.skip &&
+    !scope.locale &&
+    (typeof type === 'string' || isClientReference(type)) &&
+    next &&
+    hasText(type, next)
+  if (next && !defer) next = fixProps(env.settings, type, next, scope)
+  const element = defer ? jsx(env.deferred, { type, props: next }, key, ...rest) : jsx(type, next, key, ...rest)
+  if (props && isElement(element)) written.set(element, { jsx, type, props, key, rest })
   return element
 }

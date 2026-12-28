@@ -1,4 +1,4 @@
-import { enter, INLINE, OPAQUE, SKIP, type FixParts, type Scope } from './scope.ts'
+import { enter, INLINE, OPAQUE, SKIP, UNKNOWN, type FixParts, type Scope } from './scope.ts'
 
 const VOID = new Set('area base br col embed hr img input link meta param source track wbr'.split(' '))
 // Raw text elements: their content is never parsed nor fixed.
@@ -109,7 +109,7 @@ export function fixHtmlWith(fix: FixParts, html: string, locale?: string): strin
     parts.forEach((part, i) => {
       if (i) out += glue[i - 1]
       const text = fixed?.[i] ?? part
-      out += text === part ? raws[i] : opaque[i] ? text.replaceAll(OPAQUE, SAFE[raws[i]!] ?? raws[i]!) : text
+      out += text === part ? raws[i] : opaque[i] ? text.replaceAll(part, SAFE[raws[i]!] ?? raws[i]!) : text
     })
     before = (fixed ?? parts).join('').slice(-1) || before
     parts = ['']
@@ -128,8 +128,8 @@ export function fixHtmlWith(fix: FixParts, html: string, locale?: string): strin
     opaque.push(isOpaque)
   }
   // An opaque piece is fixed as one unknown character, then written back as is.
-  const opaquePiece = (source: string) => {
-    split('', OPAQUE, source, true)
+  const opaquePiece = (source: string, char = UNKNOWN) => {
+    split('', char, source, true)
     split('')
   }
   const block = (token: string) => {
@@ -228,7 +228,7 @@ export function fixHtmlWith(fix: FixParts, html: string, locale?: string): strin
       if (scope?.skip && SKIP.has(tag.name) && INLINE.has(tag.name)) {
         // Inline code is one opaque word: rules see around it, never into it.
         const stop = endOf(html, tag.name, i)
-        opaquePiece(token + html.slice(i, stop))
+        opaquePiece(token + html.slice(i, stop), OPAQUE)
         i = stop
       } else if (scope) {
         const inline = INLINE.has(tag.name)
