@@ -1,6 +1,6 @@
 {
   "name": "tiny-type-rules",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Tiny, dependency-free micro-typography fixer for French and English: non-breaking spaces, quotes, apostrophes. Works on plain text, rich text and HTML.",
   "keywords": [
     "typography",
@@ -75,7 +75,8 @@
     "build": "rm -rf dist && tsc",
     "test": "node --test \"test/*.test.js\"",
     "check": "tsc --noEmit && npm test && npm run build && publint --strict && attw --pack --profile esm-only",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "release": "node scripts/release.js"
   },
   "peerDependencies": {
     "@nuxt/kit": ">=3.10",
