@@ -355,7 +355,7 @@ Text that a third-party component builds on its own, from data it fetched itself
 
 ### Next.js
 
-Tested with Next.js 16 (App Router), in Server and Client Components. Two lines. In `tsconfig.json`, let JSX go through the library:
+Tested with Next.js 16, in Server and Client Components. Two lines. In `tsconfig.json`, let JSX go through the library:
 
 ```jsonc
 {
@@ -365,28 +365,51 @@ Tested with Next.js 16 (App Router), in Server and Client Components. Two lines.
 }
 ```
 
-In the root layout, set the language:
+In `next.config`, set the language:
+
+```ts
+// next.config.ts
+import type { NextConfig } from 'next'
+import { withTTR } from 'tiny-type-rules/next'
+
+const nextConfig: NextConfig = {}
+
+export default withTTR(nextConfig, { locale: 'fr' })
+```
+
+That is all: `<h1>{post.title}</h1>`, `<PortableText value={post.body} />` and the text of `next/link` come out fixed on every page, with no provider. The second argument takes `locale` and `locales` (your [settings](#settings)). They end up in the browser bundle.
+
+The language also applies to the images of `next/og`.
+
+To also fix the page in the browser after hydration, put `<TTRProvider auto>` in the root layout. It takes its settings from `next.config`.
+
+#### Several languages
+
+Leave `locale` out of `next.config` and give it to `TTRProvider`, per request:
+
+```ts
+export default withTTR(nextConfig, { locales: { fr: { widowSpace: NBSP } } }) // optional, shared settings
+```
 
 ```tsx
-// app/layout.tsx
+// app/[lang]/layout.tsx
 import { TTRProvider } from 'tiny-type-rules/react'
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function Layout({ children, params }: LayoutProps<'/[lang]'>) {
+  const { lang } = await params
   return (
-    <html lang="fr">
+    <html lang={lang}>
       <body>
-        <TTRProvider locale="fr">{children}</TTRProvider>
+        <TTRProvider locale={lang}>{children}</TTRProvider>
       </body>
     </html>
   )
 }
 ```
 
-That is all: `<h1>{post.title}</h1>` comes out fixed. `TTRProvider` takes `locale`, `locales` (your [settings](#settings)) and `auto`.
+A nested provider overrides its parent.
 
-A site in several languages sets the language per request, for instance in `app/[lang]/layout.tsx`: `<TTRProvider locale={lang}>`. A nested provider overrides its parent.
-
-When a visitor follows a link, Next.js renders the new page without its layout, so the server does not know the settings there. The text of your elements is then fixed on the way to the browser, with nothing to do. What a Server Component receives as a prop is not: the `value` of `PortableText`, the text of `next/link`. In a page that uses them, wrap the content in the provider too:
+When a visitor follows a link, Next.js renders the new page without its layout, so the server does not know the language there. The text of your elements is then fixed on the way to the browser, with nothing to do. What a Server Component receives as a prop is not: the `value` of `PortableText`, the text of `next/link`. In a page that uses them, wrap the content in the provider too:
 
 ```tsx
 // app/[lang]/posts/[slug]/page.tsx
@@ -398,11 +421,15 @@ return (
 )
 ```
 
+A `locale` in `next.config` would instead apply to these pages in every language, so keep it for sites that have only one.
+
+#### Good to know
+
 The code inside `next/script` is never touched.
 
-For a text that is no child of an element (an attribute, a `title`), `useTTR()` returns the fixer of the provider in a Client Component: `placeholder={useTTR().text('Votre nom : ici')}`.
+For a text that is no child of an element (an attribute, a `title`), `useTTR()` returns the fixer in a Client Component: `placeholder={useTTR().text('Votre nom : ici')}`.
 
-With the Pages Router, put `TTRProvider` in `_app.tsx`; the `jsxImportSource` line is the same.
+The Pages Router takes the same two lines. For several languages, put `TTRProvider` in `_app.tsx`.
 
 MDX with `@next/mdx`. Turbopack needs plugins by name with serializable options, which `tiny-type-rules/rehype` supports:
 
@@ -510,6 +537,7 @@ createTypo({ locales: { fr: { spaceBefore: { ';': NBSP, '!': NBSP, '?': NBSP } }
 | Entry point               | Exports                                                                              |
 | ------------------------- | ------------------------------------------------------------------------------------ |
 | `tiny-type-rules/react`   | `TTRProvider` (`locale`, `locales`, `auto`), `useTTR()`, and the JSX runtime for `jsxImportSource` |
+| `tiny-type-rules/next`    | `withTTR(nextConfig, { locale, locales })` for `next.config`                          |
 | `tiny-type-rules/vue`     | `ttrTransform` for the Vue compiler, `TTRPlugin` (`locale`, `locales`, `auto`, `getLocale`), `useTTR()` |
 | `tiny-type-rules/nuxt`    | The Nuxt module, configured under `ttr` in `nuxt.config`                              |
 | `tiny-type-rules/rehype`  | The rehype plugin, as default export                                                 |
