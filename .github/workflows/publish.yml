@@ -50,7 +50,7 @@ jobs:
       - run: git push --atomic origin HEAD:refs/heads/master "refs/tags/$TAG"
         if: env.PUSH == 'true'
       # Trusted publishing: npm authenticates this workflow through OIDC and adds provenance, no token stored.
-      - run: npm publish --access public
+      - run: npm publish
       - run: gh release create "$TAG" --verify-tag --title "$TAG" --notes "$(git tag --list "$TAG" --format='%(contents:body)')"
         env:
           GH_TOKEN: ${{ github.token }}
