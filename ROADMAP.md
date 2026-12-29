@@ -7,7 +7,7 @@ What is planned, roughly in order. Nothing here is promised for a date. Ideas an
 When no framework renders the page again in the browser, the final HTML can be fixed as a whole, safely.
 
 - **Shopify themes (Liquid).** Liquid runs on Shopify's servers, out of reach. Options to explore: a theme app extension that loads `watchElement` in the browser, or fixing product and page content when it is written (metafields, an admin action). Hydrogen storefronts are React and use the Next.js integration.
-- **A command line tool** to fix the HTML files of a static build: `npx tiny-type-rules dist`, for Astro, Eleventy, Hugo, Jekyll or plain HTML.
+- **A command line tool** to fix the HTML files of a static build: `npx @brun-network/tiny-type-rules dist`, for Astro, Eleventy, Hugo, Jekyll or plain HTML.
 - **Server middleware recipes** for pages rendered without hydration: Express, Hono, Astro, email templates.
 - **A browser script** for any site: one `<script>` tag that fixes and watches the page, for CMSs such as WordPress or Webflow.
 

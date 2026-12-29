@@ -19,6 +19,6 @@ export function withTTR<T extends object>(nextConfig: T, { locale, locales }: TT
     ...nextConfig,
     env: { ...env, TTR_SETTINGS: JSON.stringify({ locale, locales }) },
     // The Pages Router leaves packages out of its server bundle, where `env` would not reach this one.
-    transpilePackages: [...transpilePackages, 'tiny-type-rules'],
+    transpilePackages: [...transpilePackages, '@brun-network/tiny-type-rules'],
   }
 }
