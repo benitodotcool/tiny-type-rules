@@ -1,10 +1,11 @@
 // Fails when a commit of a range, or the title of the pull request, is not a conventional commit,
 // or when a commit is signed by Claude. Merge commits are only checked for signatures.
-// Usage: node scripts/check-commits.js <base>..<head>, with the title in PR_TITLE.
+// Also fails when the branch of the pull request is not named type/short-summary.
+// Usage: node scripts/check-commits.js <base>..<head>, with the title in PR_TITLE and the branch in PR_BRANCH.
 
 import { execFileSync } from 'node:child_process'
 
-import { isSigned, parseCommit, TYPES } from './version.js'
+import { isBranchName, isSigned, parseCommit, TYPES } from './version.js'
 
 const [range] = process.argv.slice(2)
 if (!range) throw new Error('Usage: node scripts/check-commits.js <base>..<head>')
@@ -25,6 +26,13 @@ const wrong = titled.filter((message) => !parseCommit(message))
 if (wrong.length > 0) {
   console.error(`Not conventional commits:\n${list(wrong)}`)
   console.error(`\nExpected: type(scope): what changed, with no final period. Types: ${TYPES.join(', ')}.\n`)
+  process.exitCode = 1
+}
+
+const branch = process.env.PR_BRANCH
+if (branch && !isBranchName(branch)) {
+  console.error(`Not a valid branch name:\n  ${branch}`)
+  console.error(`\nExpected: type/short-summary, lowercase with hyphens, without "claude". Types: ${TYPES.join(', ')}.\n`)
   process.exitCode = 1
 }
 

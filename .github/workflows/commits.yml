@@ -22,3 +22,5 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
           PR_TITLE: ${{ github.event.pull_request.title }}
+          # Forks and bots name their branches as they like.
+          PR_BRANCH: ${{ !github.event.pull_request.head.repo.fork && github.event.pull_request.user.type != 'Bot' && github.head_ref || '' }}

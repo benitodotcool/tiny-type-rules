@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { bumpFor, isSigned, nextVersion, parseCommit, releaseChangelog } from '../scripts/version.js'
+import { bumpFor, isBranchName, isSigned, nextVersion, parseCommit, releaseChangelog } from '../scripts/version.js'
 
 const repository = 'https://example.com/repo'
 
@@ -12,6 +12,15 @@ test('reads conventional commits only', () => {
   assert.deepEqual(parseCommit('build: a'), { type: 'build', breaking: false })
   for (const wrong of ['Creating README.md', 'feature: a', 'fix:a', 'fix: a.', 'Fix: a', 'fix(): a']) {
     assert.equal(parseCommit(wrong), null, wrong)
+  }
+})
+
+test('names branches like commits, without Claude', () => {
+  for (const name of ['feat/quality-settings', 'fix/hd', 'chore/node-24']) {
+    assert.equal(isBranchName(name), true, name)
+  }
+  for (const wrong of ['claude/open-api', 'feat/claude-api', 'feature/a', 'feat/Open', 'feat/a_b', 'feat/a-', 'feat', 'main']) {
+    assert.equal(isBranchName(wrong), false, wrong)
   }
 })
 
