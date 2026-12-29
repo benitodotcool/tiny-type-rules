@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { jsx as reactJsx } from 'react/jsx-runtime'
@@ -12,6 +13,7 @@ process.env.TTR_SETTINGS = withTTR({}, settings).env.TTR_SETTINGS
 
 const { TTRClientProvider, TTRDeferred } = await import('../src/react/context.ts')
 const { serverEnv } = await import('../src/react/env.server.ts')
+const { name } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const { TTRProvider, useTTR } = await import('../src/react/index.ts')
 const { jsx, jsxs } = await import('../src/react/jsx-runtime.ts')
 const { build } = await import('../src/react/shared.ts')
@@ -24,7 +26,7 @@ test('withTTR keeps the rest of the config', async () => {
   const expected = {
     reactStrictMode: true,
     env: { A: '1', TTR_SETTINGS: '{"locale":"fr"}' },
-    transpilePackages: ['x', 'tiny-type-rules'],
+    transpilePackages: ['x', name],
   }
   assert.deepEqual(withTTR(config, { locale: 'fr' }), expected)
   assert.deepEqual(config, { reactStrictMode: true, env: { A: '1' }, transpilePackages: ['x'] })
