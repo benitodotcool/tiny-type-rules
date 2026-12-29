@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
 ### Added
 
 - French and English rules, on by default: spaces before punctuation, quotes and apostrophes, ellipsis.
@@ -15,3 +17,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - Next.js: `withTTR` from `@brun-network/tiny-type-rules/next` sets the language and settings in `next.config`. A site in one language needs no `TTRProvider`, and `PortableText` and `next/link` stay fixed after a click on a link.
 - Nuxt and Vue: the `@brun-network/tiny-type-rules/nuxt` module and `ttrTransform` fix every template text while rendering, follow `@nuxtjs/i18n`, and take their settings under `ttr` in `nuxt.config`.
 - Injected HTML and Portable Text passed as `value` are fixed before they render; `useTTR()` for any other text; an optional `auto` mode for the browser.
+
+[Unreleased]: https://github.com/brun-network/tiny-type-rules/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/brun-network/tiny-type-rules/releases/tag/v0.1.0
