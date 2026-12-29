@@ -74,8 +74,9 @@ npm login
 npm ci
 npm run release
 npm run check
-npm publish --access public
+npm publish
 git push --follow-tags
+gh release create v0.1.0 --verify-tag --title v0.1.0 --notes "$(git tag --list v0.1.0 --format='%(contents:body)')"
 npx npm@latest trust github tiny-type-rules --repo brun-network/tiny-type-rules --file publish.yml --allow-publish
 ```
 
