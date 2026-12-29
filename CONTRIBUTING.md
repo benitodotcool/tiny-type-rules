@@ -65,19 +65,4 @@ To release, run the [`Publish` workflow](https://github.com/brun-network/tiny-ty
 
 `npm run release -- --dry-run` shows the next version and its notes without changing anything.
 
-### The first release
-
-npm accepts a trusted publisher only on a package that already exists, so the first version is published from a computer, on an up-to-date `master`:
-
-```sh
-npm login
-npm ci
-npm run release
-npm run check
-npm publish
-git push --follow-tags
-gh release create v0.1.0 --verify-tag --title v0.1.0 --notes "$(git tag --list v0.1.0 --format='%(contents:body)')"
-npx npm@latest trust github @brun-network/tiny-type-rules --repo brun-network/tiny-type-rules --file publish.yml --allow-publish
-```
-
-npm drops a trusted publisher that has not published anything within two days, so run the last command shortly before the second release.
+npm trusts this workflow for the package: the setting is on npmjs.com, in the package settings (organization `brun-network`, repository `tiny-type-rules`, workflow `publish.yml`, no environment). No token is stored.
