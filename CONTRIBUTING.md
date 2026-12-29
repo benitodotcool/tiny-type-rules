@@ -77,7 +77,7 @@ npm run check
 npm publish
 git push --follow-tags
 gh release create v0.1.0 --verify-tag --title v0.1.0 --notes "$(git tag --list v0.1.0 --format='%(contents:body)')"
-npx npm@latest trust github tiny-type-rules --repo brun-network/tiny-type-rules --file publish.yml --allow-publish
+npx npm@latest trust github @brun-network/tiny-type-rules --repo brun-network/tiny-type-rules --file publish.yml --allow-publish
 ```
 
 npm drops a trusted publisher that has not published anything within two days, so run the last command shortly before the second release.

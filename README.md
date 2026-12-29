@@ -1,13 +1,13 @@
 # tiny-type-rules
 
-[![npm](https://img.shields.io/npm/v/tiny-type-rules)](https://www.npmjs.com/package/tiny-type-rules)
+[![npm](https://img.shields.io/npm/v/@brun-network/tiny-type-rules)](https://www.npmjs.com/package/@brun-network/tiny-type-rules)
 [![CI](https://github.com/brun-network/tiny-type-rules/actions/workflows/ci.yml/badge.svg)](https://github.com/brun-network/tiny-type-rules/actions/workflows/ci.yml)
-[![license](https://img.shields.io/npm/l/tiny-type-rules)](LICENSE)
+[![license](https://img.shields.io/npm/l/@brun-network/tiny-type-rules)](LICENSE)
 
 Micro-typography for the web, in French and English: non-breaking spaces before `; : ! ?`, curly quotes and apostrophes, `« guillemets »`, ellipses.
 
 ```js
-import { fixText } from 'tiny-type-rules'
+import { fixText } from '@brun-network/tiny-type-rules'
 
 fixText('Il a dit : "C\'est l\'été !"', 'fr') // Il a dit : « C’est l’été ! »  (with the right spaces)
 fixText('She said "it\'s fine" !', 'en')       // She said “it’s fine”!
@@ -35,7 +35,7 @@ fixText('She said "it\'s fine" !', 'en')       // She said “it’s fine”!
 ## Install
 
 ```sh
-npm install tiny-type-rules
+npm install @brun-network/tiny-type-rules
 ```
 
 ## What it fixes
@@ -88,7 +88,7 @@ Locales are matched on their language: `fr-FR`, `fr-CA` and `fr_BE` all get the 
 ### Plain text
 
 ```js
-import { fixText } from 'tiny-type-rules'
+import { fixText } from '@brun-network/tiny-type-rules'
 
 fixText('Bonjour !', 'fr') // 'Bonjour\u202F!'
 ```
@@ -96,7 +96,7 @@ fixText('Bonjour !', 'fr') // 'Bonjour\u202F!'
 ### HTML
 
 ```js
-import { fixHtml } from 'tiny-type-rules'
+import { fixHtml } from '@brun-network/tiny-type-rules'
 
 fixHtml('<p>Il a dit : <em>"oui"</em> !</p>', 'fr')
 // <p>Il a dit·: <em>«·oui·»</em>⋅!</p>
@@ -119,7 +119,7 @@ fixHtml('<html lang="fr">...</html>') // French rules, from the lang attribute
 When a text is split into pieces (spans of a rich text editor), fix the pieces together so the rules see across them. You get back as many pieces as you gave:
 
 ```js
-import { fixParts } from 'tiny-type-rules'
+import { fixParts } from '@brun-network/tiny-type-rules'
 
 fixParts(['Il a dit ', '"oui"', ' !'], 'fr')
 // ['Il a dit ', '«·oui·»', '⋅!']
@@ -128,7 +128,7 @@ fixParts(['Il a dit ', '"oui"', ' !'], 'fr')
 ### Portable Text (Sanity)
 
 ```js
-import { fixPortableText } from 'tiny-type-rules'
+import { fixPortableText } from '@brun-network/tiny-type-rules'
 
 const body = fixPortableText(page.body, 'fr')
 ```
@@ -138,7 +138,7 @@ Returns new blocks and leaves the input alone. Spans of a block are fixed togeth
 ### rehype and MDX
 
 ```js
-import rehypeTinyTypeRules from 'tiny-type-rules/rehype'
+import rehypeTinyTypeRules from '@brun-network/tiny-type-rules/rehype'
 
 unified().use(remarkParse).use(remarkRehype).use(rehypeTinyTypeRules, { locale: 'fr' }).use(rehypeStringify)
 ```
@@ -148,7 +148,7 @@ Same rules and [attributes](#html-attributes) as `fixHtml`, MDX components inclu
 ### Live DOM (browser)
 
 ```js
-import { fixElement } from 'tiny-type-rules'
+import { fixElement } from '@brun-network/tiny-type-rules'
 
 fixElement(document.querySelector('main'))
 ```
@@ -158,7 +158,7 @@ Rewrites text nodes in place, never adds or removes a node. Editable content (`c
 To keep a page fixed while its content changes, watch it instead. Each change fixes the paragraph it belongs to, batched, and the returned function stops watching:
 
 ```js
-import { watchElement } from 'tiny-type-rules'
+import { watchElement } from '@brun-network/tiny-type-rules'
 
 const stop = watchElement(document.body)
 ```
@@ -194,7 +194,7 @@ A few attributes scope the rules from your markup. They work in `fixHtml`, `fixE
 Each language is a settings object, and you can read the built-in ones:
 
 ```js
-import { fr } from 'tiny-type-rules'
+import { fr } from '@brun-network/tiny-type-rules'
 
 console.log(fr)
 // {
@@ -218,7 +218,7 @@ console.log(fr)
 `createTypo` makes a fixer with your own settings, merged over the built-in ones:
 
 ```js
-import { createTypo, NBSP } from 'tiny-type-rules'
+import { createTypo, NBSP } from '@brun-network/tiny-type-rules'
 
 export const typo = createTypo({
   locales: {
@@ -262,7 +262,7 @@ Objects (`spaceBefore`, `replacements`) merge key by key; arrays (`units`, `abbr
 The space before `!` in French is a narrow no-break space. Pick another one:
 
 ```js
-import { createTypo, NBSP, FIGURE_SPACE } from 'tiny-type-rules'
+import { createTypo, NBSP, FIGURE_SPACE } from '@brun-network/tiny-type-rules'
 
 createTypo({ locales: { fr: { spaceBefore: { '!': NBSP, '?': NBSP } } } })
 ```
@@ -300,7 +300,7 @@ createTypo({
 ### Turn on the rules that are off by default
 
 ```js
-import { createTypo, NBSP, NNBSP } from 'tiny-type-rules'
+import { createTypo, NBSP, NNBSP } from '@brun-network/tiny-type-rules'
 
 createTypo({
   locales: {
@@ -329,7 +329,7 @@ createTypo({ locales: { 'fr-CH': { spaceBefore: { ':': NNBSP } } } })
 An unknown tag adds a language. Start from scratch, or from a built-in one:
 
 ```js
-import { createTypo, en } from 'tiny-type-rules'
+import { createTypo, en } from '@brun-network/tiny-type-rules'
 
 createTypo({
   locales: {
@@ -360,7 +360,7 @@ Tested with Next.js 16, in Server and Client Components. Two lines. In `tsconfig
 ```jsonc
 {
   "compilerOptions": {
-    "jsxImportSource": "tiny-type-rules/react"
+    "jsxImportSource": "@brun-network/tiny-type-rules/react"
   }
 }
 ```
@@ -370,7 +370,7 @@ In `next.config`, set the language:
 ```ts
 // next.config.ts
 import type { NextConfig } from 'next'
-import { withTTR } from 'tiny-type-rules/next'
+import { withTTR } from '@brun-network/tiny-type-rules/next'
 
 const nextConfig: NextConfig = {}
 
@@ -393,7 +393,7 @@ export default withTTR(nextConfig, { locales: { fr: { widowSpace: NBSP } } }) //
 
 ```tsx
 // app/[lang]/layout.tsx
-import { TTRProvider } from 'tiny-type-rules/react'
+import { TTRProvider } from '@brun-network/tiny-type-rules/react'
 
 export default async function Layout({ children, params }: LayoutProps<'/[lang]'>) {
   const { lang } = await params
@@ -431,13 +431,13 @@ For a text that is no child of an element (an attribute, a `title`), `useTTR()` 
 
 The Pages Router takes the same two lines. For several languages, put `TTRProvider` in `_app.tsx`.
 
-MDX with `@next/mdx`. Turbopack needs plugins by name with serializable options, which `tiny-type-rules/rehype` supports:
+MDX with `@next/mdx`. Turbopack needs plugins by name with serializable options, which `@brun-network/tiny-type-rules/rehype` supports:
 
 ```js
 // next.config.mjs
 const withMDX = createMDX({
   options: {
-    rehypePlugins: [['tiny-type-rules/rehype', { locale: 'fr' }]],
+    rehypePlugins: [['@brun-network/tiny-type-rules/rehype', { locale: 'fr' }]],
   },
 })
 ```
@@ -451,7 +451,7 @@ Tested with Nuxt 4. Add the module, nothing else:
 ```ts
 // nuxt.config.ts
 export default defineNuxtConfig({
-  modules: ['tiny-type-rules/nuxt'],
+  modules: ['@brun-network/tiny-type-rules/nuxt'],
   ttr: { locale: 'fr' },
 })
 ```
@@ -467,14 +467,14 @@ Without Nuxt, add the template transform to the Vue compiler and install the plu
 ```ts
 // vite.config.ts
 import vue from '@vitejs/plugin-vue'
-import { ttrTransform } from 'tiny-type-rules/vue'
+import { ttrTransform } from '@brun-network/tiny-type-rules/vue'
 
 export default { plugins: [vue({ template: { compilerOptions: { nodeTransforms: [ttrTransform] } } })] }
 ```
 
 ```ts
 // main.ts
-import { TTRPlugin } from 'tiny-type-rules/vue'
+import { TTRPlugin } from '@brun-network/tiny-type-rules/vue'
 
 createApp(App).use(TTRPlugin, { locale: 'fr' }).mount('#app')
 ```
@@ -487,7 +487,7 @@ Pages without hydration can also be fixed on the server, after render. In an Ast
 
 ```ts
 // src/middleware.ts
-import { fixHtml } from 'tiny-type-rules'
+import { fixHtml } from '@brun-network/tiny-type-rules'
 
 export const onRequest = async (context, next) => {
   const response = await next()
@@ -528,7 +528,7 @@ createTypo({ locales: { fr: { spaceBefore: { ';': NBSP, '!': NBSP, '?': NBSP } }
 | `fixPortableText(blocks, locale)`               | Fixes Portable Text blocks, returns new ones.                       |
 | `fixElement(element, locale?)`                  | Fixes a live DOM element in place.                                  |
 | `watchElement(element, locale?)`                | Fixes a live DOM element, then on every change. Returns `stop()`.   |
-| `rehypeTinyTypeRules(options?)`                 | rehype plugin, also the default export of `tiny-type-rules/rehype`. |
+| `rehypeTinyTypeRules(options?)`                 | rehype plugin, also the default export of `@brun-network/tiny-type-rules/rehype`. |
 | `createTypo({ locale, locales })`               | A fixer with your settings and default locale: `text`, `parts`, `html`, `portableText`, `element`, `watch`, `hast`. |
 | `fr`, `en`                                      | Built-in settings.                                                  |
 | `NBSP`, `NNBSP`, `FIGURE_SPACE`, `THIN_SPACE`, `HAIR_SPACE`, `UNITS` | Characters and the default unit list.    |
@@ -536,15 +536,15 @@ createTypo({ locales: { fr: { spaceBefore: { ';': NBSP, '!': NBSP, '?': NBSP } }
 
 | Entry point               | Exports                                                                              |
 | ------------------------- | ------------------------------------------------------------------------------------ |
-| `tiny-type-rules/react`   | `TTRProvider` (`locale`, `locales`, `auto`), `useTTR()`, and the JSX runtime for `jsxImportSource` |
-| `tiny-type-rules/next`    | `withTTR(nextConfig, { locale, locales })` for `next.config`                          |
-| `tiny-type-rules/vue`     | `ttrTransform` for the Vue compiler, `TTRPlugin` (`locale`, `locales`, `auto`, `getLocale`), `useTTR()` |
-| `tiny-type-rules/nuxt`    | The Nuxt module, configured under `ttr` in `nuxt.config`                              |
-| `tiny-type-rules/rehype`  | The rehype plugin, as default export                                                 |
+| `@brun-network/tiny-type-rules/react`   | `TTRProvider` (`locale`, `locales`, `auto`), `useTTR()`, and the JSX runtime for `jsxImportSource` |
+| `@brun-network/tiny-type-rules/next`    | `withTTR(nextConfig, { locale, locales })` for `next.config`                          |
+| `@brun-network/tiny-type-rules/vue`     | `ttrTransform` for the Vue compiler, `TTRPlugin` (`locale`, `locales`, `auto`, `getLocale`), `useTTR()` |
+| `@brun-network/tiny-type-rules/nuxt`    | The Nuxt module, configured under `ttr` in `nuxt.config`                              |
+| `@brun-network/tiny-type-rules/rehype`  | The rehype plugin, as default export                                                 |
 
 ## Compatibility
 
-- ESM, with TypeScript types. `require('tiny-type-rules')` works in Node 20.19+ and 22.12+.
+- ESM, with TypeScript types. `require('@brun-network/tiny-type-rules')` works in Node 20.19+ and 22.12+.
 - Node 20 or later, every modern browser, Deno, Bun, edge runtimes. No Node API is used.
 - The framework entry points need what your app already has: React 18+, Vue 3.3+, Nuxt 3.10+. Tested with Next.js 16 and Nuxt 4, server rendering and hydration included.
 - Speed: 3 to 8 µs per sentence, about 20 ms for 80 kB of HTML on a laptop. Linear on any input, malformed HTML included.

@@ -10,7 +10,7 @@ export type ModuleOptions = TypoOptions & {
 
 /** Nuxt module: every template text is fixed while rendering. Settings under `ttr` in nuxt.config. */
 export default defineNuxtModule<ModuleOptions>({
-  meta: { name: 'tiny-type-rules', configKey: 'ttr' },
+  meta: { name: '@brun-network/tiny-type-rules', configKey: 'ttr' },
   defaults: { auto: false },
   setup(options, nuxt) {
     const { resolve } = createResolver(import.meta.url)
