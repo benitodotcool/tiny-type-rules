@@ -34,6 +34,10 @@ One logical change per commit, with a body only to explain why. No AI signature:
 
 The next version is read from these messages, so CI checks the new commits of every pull request, title included, and of every push to `master`.
 
+## Branches
+
+A branch is named like a commit: `type/short-summary`, lowercase with hyphens, with the same types and no mention of Claude (`feat/quality-settings`). CI checks the name on every pull request.
+
 ## Pull requests
 
 One subject per pull request, on a branch of its own. The title is a conventional commit. The body says what changes for users, what was tested, and what was not.
@@ -43,6 +47,8 @@ A change that users can notice adds a line to the `Unreleased` section of `CHANG
 ## Merging
 
 Every change goes through a pull request, and is merged with a merge commit once CI is green. No review is required: what must not break has a test.
+
+A merged branch is deleted at once, on GitHub and locally. Only the branches of work in progress stay.
 
 ## Releases
 

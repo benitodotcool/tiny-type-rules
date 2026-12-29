@@ -10,6 +10,12 @@ export function parseCommit(message) {
   return { type: match[1], breaking: Boolean(match[2]) || /^BREAKING[ -]CHANGE: /m.test(message) }
 }
 
+/** Tells whether a branch is named like a commit, `type/short-summary`, with no mention of Claude. */
+export function isBranchName(name) {
+  const match = /^([a-z]+)\/[a-z0-9]+(?:-[a-z0-9]+)*$/.exec(name)
+  return Boolean(match) && TYPES.includes(match[1]) && !name.includes('claude')
+}
+
 const SIGNATURES = [
   /^co-authored-by:\s*(?:claude\s*<|.*@anthropic\.com)/im,
   /^claude-session:/im,
