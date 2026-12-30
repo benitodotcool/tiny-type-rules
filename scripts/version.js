@@ -27,13 +27,27 @@ export function isSigned(message) {
   return SIGNATURES.some((signature) => signature.test(message))
 }
 
-/** The part of the version that these commits change, or null when none of them reaches users. */
+/** The part of the version that these commits change, or null without any commit. */
 export function bumpFor(messages) {
   const commits = messages.map(parseCommit).filter(Boolean)
   if (commits.some((commit) => commit.breaking)) return 'breaking'
   if (commits.some((commit) => commit.type === 'feat')) return 'minor'
-  if (commits.some((commit) => commit.type === 'fix' || commit.type === 'perf')) return 'patch'
-  return null
+  return messages.length > 0 ? 'patch' : null
+}
+
+/** The notes of a version that users will not notice, or '' when one of its commits is for them. */
+export function internalNotes(messages) {
+  const forUsers = ({ type, breaking }) => breaking || ['feat', 'fix', 'perf', 'revert'].includes(type)
+  if (messages.length === 0 || messages.map(parseCommit).filter(Boolean).some(forUsers)) return ''
+  const subjects = messages.map((message) => `- ${message.split('\n', 1)[0]}`)
+  return `### Internal\n\nNothing changes for users.\n\n${subjects.join('\n')}`
+}
+
+/** Tells whether a version comes after another one. */
+export function isAfter(version, other) {
+  const [a, b] = [version, other].map((text) => text.split('.').map(Number))
+  const part = a.findIndex((number, index) => number !== b[index])
+  return part !== -1 && a[part] > b[part]
 }
 
 /** `breaking` stays in 0.x until someone asks for a `major`. */
@@ -45,11 +59,11 @@ export function nextVersion(version, bump) {
   throw new Error(`Unknown bump: ${bump}`)
 }
 
-/** Moves the Unreleased notes under the new version, and returns the changelog with those notes. */
-export function releaseChangelog(changelog, { version, previousTag, date, repository }) {
+/** Moves the Unreleased notes, or else `fallback`, under the new version. Returns the changelog and those notes. */
+export function releaseChangelog(changelog, { version, previousTag, date, repository, fallback = '' }) {
   const match = /^## \[Unreleased\]\n([\s\S]*?)(?=^## \[|^\[[^\]]+\]: |(?![\s\S]))/m.exec(changelog)
   if (!match) throw new Error('CHANGELOG.md has no Unreleased section.')
-  const notes = match[1].trim()
+  const notes = match[1].trim() || fallback
   if (!notes) throw new Error('The Unreleased section of CHANGELOG.md is empty: write what changed for users first.')
 
   const link = previousTag

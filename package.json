@@ -1,6 +1,6 @@
 {
   "name": "@brun-network/tiny-type-rules",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Tiny, dependency-free micro-typography fixer for French and English: non-breaking spaces, quotes, apostrophes. Works on plain text, rich text and HTML.",
   "keywords": [
     "typography",
