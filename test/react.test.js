@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { useMemo, useState } from 'react'
+import { act, useMemo, useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { TTRDeferred } from '../src/react/context.ts'
@@ -160,7 +160,7 @@ test('server text created before the provider is fixed by the provider around it
 test('JSX in hook callbacks is fixed, with no warning from React', async () => {
   const { Window } = await import('happy-dom')
   const window = new Window()
-  const saved = { window: globalThis.window, document: globalThis.document }
+  const saved = { window: globalThis.window, document: globalThis.document, IS_REACT_ACT_ENVIRONMENT: undefined }
   const { error } = console
   const errors = []
   console.error = (...args) => errors.push(args.join(' '))
@@ -172,18 +172,16 @@ test('JSX in hook callbacks is fixed, with no warning from React', async () => {
   const expected = '<p><i>Memo^!</i><b>State^!</b> Oui^!</p>'
   try {
     assert.equal(render(Page), expected)
-    Object.assign(globalThis, { window, document: window.document })
+    // `act` finishes all the work of React before it returns: nothing reads `window` once it is gone.
+    Object.assign(globalThis, { window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true })
     const { createRoot } = await import('react-dom/client')
-    const { flushSync } = await import('react-dom')
     const root = createRoot(window.document.body)
-    flushSync(() => root.render(jsx(TTRProvider, { locale: 'fr', children: jsx(Page, {}) })))
+    await act(() => root.render(jsx(TTRProvider, { locale: 'fr', children: jsx(Page, {}) })))
     assert.equal(show(window.document.body.innerHTML), expected)
     // The provider changes: components that read it render again.
-    flushSync(() => root.render(jsx(TTRProvider, { locale: 'en', children: jsx(Page, {}) })))
+    await act(() => root.render(jsx(TTRProvider, { locale: 'en', children: jsx(Page, {}) })))
     assert.match(show(window.document.body.innerHTML), / Oui!<\/p>$/)
-    flushSync(() => root.unmount())
-    // React's scheduler still runs once, and reads `window`.
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await act(() => root.unmount())
     assert.deepEqual(errors, [])
   } finally {
     console.error = error
