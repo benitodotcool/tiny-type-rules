@@ -35,3 +35,10 @@ jobs:
         with:
           fetch-depth: 2
       - run: node scripts/release.js --check HEAD^1
+
+  # Claude Code signs a pull request on its way to GitHub.
+  description:
+    if: github.event_name == 'pull_request'
+    permissions:
+      pull-requests: write
+    uses: brun-network/.github/.github/workflows/library-description.yml@main
