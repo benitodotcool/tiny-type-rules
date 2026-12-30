@@ -1,52 +1,21 @@
 name: Publish
 
-# Started by hand once the release pull request is merged: Actions > Publish > Run workflow.
-# It never writes to master, which only accepts merges by the owner.
+# Every merge publishes the version it brings: npm and the master branch stay the same.
+# npm trusts this file by its name: do not rename it.
 on:
+  push:
+    branches: [master]
   workflow_dispatch:
 
 permissions:
   contents: write
   id-token: write
 
-concurrency: publish
+# One at a time, in the order of the merges, and none is dropped.
+concurrency:
+  group: publish
+  queue: max
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          registry-url: https://registry.npmjs.org
-      - run: npm ci
-      - name: Tag the version
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          name=$(node -p "require('./package.json').name")
-          version=$(node -p "require('./package.json').version")
-          if [ -n "$(npm view "$name@$version" version 2>/dev/null)" ]; then
-            echo "::error::$version is already on npm: merge a release pull request first."
-            exit 1
-          fi
-          if [ -n "$(git tag --list "v$version")" ]; then
-            # An earlier run tagged this version and failed before npm: publish that tag.
-            git checkout "v$version"
-          else
-            notes=$(npm run --silent release -- --notes)
-            # `verbatim` keeps the "### Added" titles, which git would drop as comments.
-            git tag --annotate "v$version" --cleanup=verbatim -m "v$version" -m "$notes"
-          fi
-          echo "TAG=v$version" >> "$GITHUB_ENV"
-      - run: npm run check
-      - run: git push origin "refs/tags/$TAG"
-      # Trusted publishing: npm authenticates this workflow through OIDC and adds provenance, no token stored.
-      - run: npm publish
-      - run: gh release create "$TAG" --verify-tag --title "$TAG" --notes "$(git tag --list "$TAG" --format='%(contents:body)')"
-        env:
-          GH_TOKEN: ${{ github.token }}
+    uses: brun-network/.github/.github/workflows/library-publish.yml@main

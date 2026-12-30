@@ -24,3 +24,14 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           # Forks and bots name their branches as they like.
           PR_BRANCH: ${{ !github.event.pull_request.head.repo.fork && github.event.pull_request.user.type != 'Bot' && github.head_ref || '' }}
+
+  # Every merge is published, so every pull request brings the next version.
+  version:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      # The merge of the pull request: its first parent is the default branch.
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - run: node scripts/release.js --check HEAD^1

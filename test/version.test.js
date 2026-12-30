@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { bumpFor, isBranchName, isSigned, nextVersion, parseCommit, releaseChangelog, releasedNotes } from '../scripts/version.js'
+import {
+  bumpFor, internalNotes, isAfter, isBranchName, isSigned, nextVersion, parseCommit, releaseChangelog, releasedNotes,
+} from '../scripts/version.js'
 
 const repository = 'https://example.com/repo'
 
@@ -42,7 +44,8 @@ test('the strongest commit decides the bump', () => {
   assert.equal(bumpFor(['docs: a', 'fix: b', 'feat: c']), 'minor')
   assert.equal(bumpFor(['docs: a', 'perf: b']), 'patch')
   assert.equal(bumpFor(['feat: a', 'fix!: b']), 'breaking')
-  assert.equal(bumpFor(['docs: a', 'refactor: b', 'not conventional']), null)
+  assert.equal(bumpFor(['docs: a', 'refactor: b', 'not conventional']), 'patch')
+  assert.equal(bumpFor([]), null)
 })
 
 test('a breaking change is a minor in 0.x and a major after', () => {
@@ -99,6 +102,24 @@ test('dates the unreleased notes, release after release', () => {
   assert.equal(releasedNotes(second.text, '0.1.1'), '### Fixed\n\n- Quotes.')
   assert.equal(releasedNotes(second.text, '0.1.0'), first.notes)
   assert.throws(() => releasedNotes(second.text, '0.2.0'), /no 0\.2\.0 section/)
+})
+
+test('writes the notes of a version that users will not notice', () => {
+  const fallback = internalNotes(['ci: test on Node 26\n\nBecause.', 'docs: fix a link'])
+  assert.equal(fallback, '### Internal\n\nNothing changes for users.\n\n- ci: test on Node 26\n- docs: fix a link')
+  for (const forUsers of ['fix: a', 'feat: a', 'perf: a', 'refactor!: a']) {
+    assert.equal(internalNotes(['docs: a', forUsers]), '', forUsers)
+  }
+  const options = { version: '0.1.1', previousTag: 'v0.1.0', date: '2026-01-02', repository, fallback }
+  assert.equal(releaseChangelog('## [Unreleased]\n', options).notes, fallback)
+  assert.equal(releaseChangelog('## [Unreleased]\n\n- Written.\n', options).notes, '- Written.')
+})
+
+test('compares versions as numbers', () => {
+  assert.equal(isAfter('0.1.10', '0.1.9'), true)
+  assert.equal(isAfter('1.0.0', '0.9.9'), true)
+  assert.equal(isAfter('0.1.9', '0.1.10'), false)
+  assert.equal(isAfter('0.1.2', '0.1.2'), false)
 })
 
 test('refuses to release without notes', () => {
