@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-30
+
+### Internal
+
+Nothing changes for users.
+
+- ci: remove the signature of Claude from pull requests
+
 ## [0.1.2] - 2026-12-30
 
 ### Internal
@@ -37,7 +45,8 @@ Nothing changes for users.
 - Nuxt and Vue: the `@brun-network/tiny-type-rules/nuxt` module and `ttrTransform` fix every template text while rendering, follow `@nuxtjs/i18n`, and take their settings under `ttr` in `nuxt.config`.
 - Injected HTML and Portable Text passed as `value` are fixed before they render; `useTTR()` for any other text; an optional `auto` mode for the browser.
 
-[Unreleased]: https://github.com/brun-network/tiny-type-rules/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/brun-network/tiny-type-rules/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/brun-network/tiny-type-rules/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/brun-network/tiny-type-rules/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/brun-network/tiny-type-rules/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/brun-network/tiny-type-rules/releases/tag/v0.1.0
