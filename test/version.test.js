@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { bumpFor, isBranchName, isSigned, nextVersion, parseCommit, releaseChangelog } from '../scripts/version.js'
+import { bumpFor, isBranchName, isSigned, nextVersion, parseCommit, releaseChangelog, releasedNotes } from '../scripts/version.js'
 
 const repository = 'https://example.com/repo'
 
@@ -95,6 +95,10 @@ test('dates the unreleased notes, release after release', () => {
 [0.1.1]: ${repository}/compare/v0.1.0...v0.1.1
 [0.1.0]: ${repository}/releases/tag/v0.1.0
 `)
+
+  assert.equal(releasedNotes(second.text, '0.1.1'), '### Fixed\n\n- Quotes.')
+  assert.equal(releasedNotes(second.text, '0.1.0'), first.notes)
+  assert.throws(() => releasedNotes(second.text, '0.2.0'), /no 0\.2\.0 section/)
 })
 
 test('refuses to release without notes', () => {

@@ -46,7 +46,7 @@ A change that users can notice adds a line to the `Unreleased` section of `CHANG
 
 ## Merging
 
-Every change goes through a pull request, and is merged with a merge commit once CI is green. No review is required: what must not break has a test.
+Every change goes through a pull request, and is merged with a merge commit once CI is green. No review is required: what must not break has a test. Only the owner can merge into `master`, and nobody can force-push or delete it.
 
 A merged branch is deleted at once, on GitHub and locally. Only the branches of work in progress stay.
 
@@ -61,7 +61,11 @@ Maintainers only. Versions follow [Semantic Versioning](https://semver.org):
 | `!` or `BREAKING CHANGE:` | minor | major |
 | `refactor`, `docs`, `test`, `build`, `ci`, `chore` | no release | no release |
 
-To release, run the [`Publish` workflow](https://github.com/brun-network/tiny-type-rules/actions/workflows/publish.yml) on `master`. It picks the version, dates the changelog, tests, pushes the `chore(release): vX.Y.Z` commit and its tag, publishes to npm with provenance and creates the GitHub release. Choose `major` instead of `auto` to go to `1.0.0`. If npm fails, run it again: it publishes the version already tagged.
+To release:
+
+1. On a `chore/release` branch, run `npm run release`. It picks the version, dates the changelog and makes the `chore(release): vX.Y.Z` commit. Add `-- major` to go to `1.0.0`.
+2. Open a pull request with that commit and merge it.
+3. Run the [`Publish` workflow](https://github.com/brun-network/tiny-type-rules/actions/workflows/publish.yml) on `master`. It tests, tags the version, publishes to npm with provenance and creates the GitHub release. If npm fails, run it again: it publishes the version already tagged.
 
 `npm run release -- --dry-run` shows the next version and its notes without changing anything.
 
