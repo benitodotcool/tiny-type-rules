@@ -1,10 +1,11 @@
-// Prepares a release: picks the version from the commits, dates the changelog, commits and tags.
-// Nothing is pushed or published here. Usage: node scripts/release.js [auto|patch|minor|major] [--dry-run]
+// Prepares a release: picks the version from the commits, dates the changelog and commits.
+// Nothing is pushed, tagged or published here. Usage: node scripts/release.js [auto|patch|minor|major] [--dry-run]
+// `--notes` only prints the notes of the current version, for the Publish workflow.
 
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 
-import { bumpFor, nextVersion, releaseChangelog } from './version.js'
+import { bumpFor, nextVersion, releaseChangelog, releasedNotes } from './version.js'
 
 const run = (command, ...args) => execFileSync(command, args, { encoding: 'utf8' }).trim()
 
@@ -38,13 +39,14 @@ function release(asked, dryRun) {
   run('npm', 'version', version, '--no-git-tag-version')
   writeFileSync('CHANGELOG.md', text)
   run('git', 'commit', '-m', `chore(release): v${version}`, '--', 'package.json', 'package-lock.json', 'CHANGELOG.md')
-  // `verbatim` keeps the "### Added" titles, which git would drop as comments.
-  run('git', 'tag', '--annotate', `v${version}`, '--cleanup=verbatim', '-m', `v${version}\n\n${notes}\n`)
 }
 
 try {
   const args = process.argv.slice(2)
-  release(args.find((arg) => !arg.startsWith('--')) ?? 'auto', args.includes('--dry-run'))
+  if (args.includes('--notes')) {
+    const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
+    console.log(releasedNotes(readFileSync('CHANGELOG.md', 'utf8'), version))
+  } else release(args.find((arg) => !arg.startsWith('--')) ?? 'auto', args.includes('--dry-run'))
 } catch (error) {
   console.error(error.message)
   process.exitCode = 1

@@ -1,14 +1,9 @@
 name: Publish
 
-# Started by hand: Actions > Publish > Run workflow. Nothing reaches npm without it.
+# Started by hand once the release pull request is merged: Actions > Publish > Run workflow.
+# It never writes to master, which only accepts merges by the owner.
 on:
   workflow_dispatch:
-    inputs:
-      bump:
-        description: Version to release. "auto" reads it from the commits.
-        type: choice
-        options: [auto, patch, minor, major]
-        default: auto
 
 permissions:
   contents: write
@@ -29,26 +24,27 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
       - run: npm ci
-      - name: Prepare the version
-        env:
-          BUMP: ${{ inputs.bump }}
+      - name: Tag the version
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           name=$(node -p "require('./package.json').name")
           version=$(node -p "require('./package.json').version")
-          if [ -n "$(git tag --list "v$version")" ] && [ -z "$(npm view "$name@$version" version 2>/dev/null)" ]; then
-            # An earlier run pushed this version and failed before npm: publish it, without a new one.
+          if [ -n "$(npm view "$name@$version" version 2>/dev/null)" ]; then
+            echo "::error::$version is already on npm: merge a release pull request first."
+            exit 1
+          fi
+          if [ -n "$(git tag --list "v$version")" ]; then
+            # An earlier run tagged this version and failed before npm: publish that tag.
             git checkout "v$version"
           else
-            npm run release -- "$BUMP"
-            echo "PUSH=true" >> "$GITHUB_ENV"
+            notes=$(npm run --silent release -- --notes)
+            # `verbatim` keeps the "### Added" titles, which git would drop as comments.
+            git tag --annotate "v$version" --cleanup=verbatim -m "v$version" -m "$notes"
           fi
-          echo "TAG=$(git describe --tags --exact-match)" >> "$GITHUB_ENV"
+          echo "TAG=v$version" >> "$GITHUB_ENV"
       - run: npm run check
-      # Refused if master moved in the meantime, and then nothing is published: run it again.
-      - run: git push --atomic origin HEAD:refs/heads/master "refs/tags/$TAG"
-        if: env.PUSH == 'true'
+      - run: git push origin "refs/tags/$TAG"
       # Trusted publishing: npm authenticates this workflow through OIDC and adds provenance, no token stored.
       - run: npm publish
       - run: gh release create "$TAG" --verify-tag --title "$TAG" --notes "$(git tag --list "$TAG" --format='%(contents:body)')"

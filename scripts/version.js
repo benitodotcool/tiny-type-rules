@@ -65,3 +65,12 @@ export function releaseChangelog(changelog, { version, previousTag, date, reposi
     : `${released.trimEnd()}\n\n${links}`
   return { text, notes }
 }
+
+/** The notes of a version that the changelog already dates. */
+export function releasedNotes(changelog, version) {
+  const start = changelog.indexOf(`## [${version}] - `)
+  if (start === -1) throw new Error(`CHANGELOG.md has no ${version} section: run npm run release first.`)
+  const section = changelog.slice(changelog.indexOf('\n', start) + 1)
+  const end = /^## \[|^\[[^\]]+\]: /m.exec(section)
+  return section.slice(0, end?.index).trim()
+}
