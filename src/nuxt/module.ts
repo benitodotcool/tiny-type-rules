@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { addImports, addPlugin, createResolver, defineNuxtModule } from '@nuxt/kit'
 
 import type { TypoOptions } from '../index.ts'
